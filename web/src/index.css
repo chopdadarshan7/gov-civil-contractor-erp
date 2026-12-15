@@ -50,7 +50,7 @@
     animation: fadeIn 0.2s ease-out both;
   }
   .animate-app-reveal {
-    animation: appCircleReveal 1.8s linear both;
+    animation: appCircleReveal 1.05s linear both;
   }
 }
 

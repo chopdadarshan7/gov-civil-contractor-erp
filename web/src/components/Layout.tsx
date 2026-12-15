@@ -92,7 +92,7 @@ export function Layout() {
     const t = setTimeout(() => {
       sessionStorage.removeItem('civil_erp_just_logged_in');
       setIsRevealing(false);
-    }, 1850);
+    }, 1100);
     return () => clearTimeout(t);
   }, [isRevealing]);
   const [globalQuery, setGlobalQuery] = useState('');
