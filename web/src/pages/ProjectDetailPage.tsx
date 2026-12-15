@@ -1,0 +1,479 @@
+import { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, AlertCircle, Upload, Download } from 'lucide-react';
+import { api, formatDate, formatINR, getToken } from '../lib/api';
+import { StatusBadge } from '../components/StatusBadge';
+
+interface ProjectDetail {
+  project: {
+    id: string;
+    work_order_number: string;
+    name: string;
+    site_location: string;
+    category: string;
+    client_department: string;
+    contract_amount: string;
+    duration_months: number;
+    start_date: string;
+    completion_deadline: string;
+    physical_progress: string;
+    financial_progress: string;
+    status: string;
+    completion_certificate_status: string;
+    project_manager_name: string | null;
+    checklist_health: 'GREEN' | 'RED';
+  };
+  checklists: Array<{
+    id: string;
+    title: string;
+    category: string;
+    is_required: boolean;
+    status: 'PENDING' | 'COMPLETED';
+    assigned_to: string | null;
+    assignee_name: string | null;
+    due_date: string | null;
+  }>;
+  dailyUpdates: Array<{
+    id: string;
+    update_date: string;
+    work_summary: string;
+    completed_work: string;
+    pending_work: string | null;
+    delays_or_blockers: string | null;
+    physical_progress_after: string | null;
+    workers_on_site: number;
+    logged_by_name: string | null;
+  }>;
+  monthlyTargets: Array<{
+    month_index: number;
+    month_label: string;
+    target_amount: string;
+    actual_amount: string;
+    target_physical_pct: string;
+    actual_physical_pct: string;
+  }>;
+  bills: Array<{
+    id: string;
+    bill_number: string;
+    bill_type: string;
+    amount: string;
+    paid_amount: string;
+    status: string;
+    generated_date: string;
+  }>;
+  expenses: Array<{
+    id: string;
+    category: string;
+    vendor_name: string | null;
+    description: string;
+    amount: string;
+    expense_date: string;
+  }>;
+  documents: Array<{
+    id: string;
+    doc_type: string;
+    file_name: string;
+    created_at: string;
+    uploaded_by_name: string | null;
+  }>;
+}
+
+export function ProjectDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [data, setData] = useState<ProjectDetail | null>(null);
+  const [tab, setTab] = useState<'checklist' | 'daily' | 'monthly' | 'finance' | 'docs'>('checklist');
+  const [error, setError] = useState('');
+
+  const [dailyForm, setDailyForm] = useState({
+    workSummary: '',
+    completedWork: '',
+    pendingWork: '',
+    delaysOrBlockers: '',
+    physicalProgressAfter: '',
+    workersOnSite: '25',
+  });
+
+  const [docType, setDocType] = useState('CONTRACT_AGREEMENT');
+
+  async function load() {
+    if (!id) return;
+    const res = await api<ProjectDetail>(`/projects/${id}`);
+    setData(res);
+    setDailyForm((f) => ({ ...f, physicalProgressAfter: res.project.physical_progress }));
+  }
+
+  useEffect(() => {
+    load().catch((e) => setError((e as Error).message));
+  }, [id]);
+
+  async function toggleChecklist(itemId: string, currentStatus: string) {
+    if (!id) return;
+    const nextStatus = currentStatus === 'COMPLETED' ? 'PENDING' : 'COMPLETED';
+    await api(`/projects/${id}/checklists/${itemId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: nextStatus }),
+    });
+    await load();
+  }
+
+  async function submitDailyUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!id) return;
+    await api(`/projects/${id}/daily-updates`, {
+      method: 'POST',
+      body: JSON.stringify({
+        workSummary: dailyForm.workSummary,
+        completedWork: dailyForm.completedWork,
+        pendingWork: dailyForm.pendingWork || undefined,
+        delaysOrBlockers: dailyForm.delaysOrBlockers || undefined,
+        physicalProgressAfter: dailyForm.physicalProgressAfter
+          ? Number(dailyForm.physicalProgressAfter)
+          : undefined,
+        workersOnSite: Number(dailyForm.workersOnSite || 0),
+      }),
+    });
+    setDailyForm({
+      workSummary: '',
+      completedWork: '',
+      pendingWork: '',
+      delaysOrBlockers: '',
+      physicalProgressAfter: '',
+      workersOnSite: '25',
+    });
+    await load();
+  }
+
+  async function uploadDocument(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !id) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('entityType', 'PROJECT');
+    fd.append('entityId', id);
+    fd.append('docType', docType);
+    await api('/documents/upload', { method: 'POST', body: fd });
+    await load();
+  }
+
+  async function updateCompletionStatus(completionCertificateStatus: string) {
+    if (!id) return;
+    await api(`/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ completionCertificateStatus }),
+    });
+    await load();
+  }
+
+  if (error) return <div className="p-4 bg-red-50 text-red-700 rounded-xl text-xs">{error}</div>;
+  if (!data) return <div className="p-8 text-center text-slate-500 text-sm">Loading project...</div>;
+
+  const { project } = data;
+  const isGreen = project.checklist_health === 'GREEN';
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <Link to="/projects" className="p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50">
+          <ArrowLeft className="w-4 h-4 text-slate-600" />
+        </Link>
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-brand-600">{project.work_order_number}</span>
+            <StatusBadge value={project.status} />
+            <StatusBadge value={project.checklist_health} />
+          </div>
+          <h2 className="text-lg font-bold text-slate-900 truncate">{project.name}</h2>
+          <p className="text-xs text-slate-500">
+            {project.client_department} · {project.site_location} · PM: {project.project_manager_name || 'Unassigned'}
+          </p>
+        </div>
+      </div>
+
+      {/* Checklist Compliance Banner */}
+      <div
+        className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
+          isGreen ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-900'
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          {isGreen ? <CheckCircle2 className="w-5 h-5 text-emerald-600" /> : <AlertCircle className="w-5 h-5 text-red-600" />}
+          <div>
+            <div className="text-xs font-bold uppercase tracking-wide">
+              Project Checklist Status: {project.checklist_health}
+            </div>
+            <div className="text-xs">
+              {isGreen
+                ? 'All required contract, insurance, compliance, and closure items are completed.'
+                : 'One or more required checklist items remain PENDING. Complete all required items to turn GREEN.'}
+            </div>
+          </div>
+        </div>
+        <div className="text-right text-xs font-bold shrink-0">
+          <div>Contract: {formatINR(project.contract_amount)}</div>
+          <div>Phys {project.physical_progress}% · Fin {project.financial_progress}%</div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+        {[
+          { key: 'checklist', label: `Checklist (${data.checklists.length})` },
+          { key: 'daily', label: `Daily Updates (${data.dailyUpdates.length})` },
+          { key: 'monthly', label: 'Monthly Target vs Actual' },
+          { key: 'finance', label: `Bills & Expenses (${data.bills.length + data.expenses.length})` },
+          { key: 'docs', label: `Documents & Closure (${data.documents.length})` },
+        ].map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key as typeof tab)}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
+              tab === t.key ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Tab Content */}
+      {tab === 'checklist' && (
+        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+          {data.checklists.map((item) => (
+            <div key={item.id} className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50">
+              <label className="flex items-start gap-3 cursor-pointer flex-1">
+                <input
+                  type="checkbox"
+                  checked={item.status === 'COMPLETED'}
+                  onChange={() => toggleChecklist(item.id, item.status)}
+                  className="mt-1 h-4 w-4 accent-brand-500 rounded"
+                />
+                <div>
+                  <div className={`text-sm font-semibold ${item.status === 'COMPLETED' ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                    {item.title}
+                  </div>
+                  <div className="text-xs text-slate-500 mt-0.5">
+                    {item.category} · {item.is_required ? 'Required' : 'Optional'} · Assigned: {item.assignee_name || 'Unassigned'}
+                  </div>
+                </div>
+              </label>
+              <StatusBadge value={item.status === 'COMPLETED' ? 'GREEN' : 'RED'} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === 'daily' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <form onSubmit={submitDailyUpdate} className="bg-white rounded-xl border border-slate-200 p-4 space-y-3 h-fit">
+            <h3 className="text-sm font-bold text-slate-900">Log Daily Site Update</h3>
+            <textarea
+              placeholder="Today's work summary..."
+              required
+              rows={2}
+              value={dailyForm.workSummary}
+              onChange={(e) => setDailyForm({ ...dailyForm, workSummary: e.target.value })}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+            />
+            <input
+              placeholder="Completed work"
+              required
+              value={dailyForm.completedWork}
+              onChange={(e) => setDailyForm({ ...dailyForm, completedWork: e.target.value })}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+            />
+            <input
+              placeholder="Pending work"
+              value={dailyForm.pendingWork}
+              onChange={(e) => setDailyForm({ ...dailyForm, pendingWork: e.target.value })}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+            />
+            <input
+              placeholder="Delays or blockers (if any)"
+              value={dailyForm.delaysOrBlockers}
+              onChange={(e) => setDailyForm({ ...dailyForm, delaysOrBlockers: e.target.value })}
+              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-1">Physical %</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  value={dailyForm.physicalProgressAfter}
+                  onChange={(e) => setDailyForm({ ...dailyForm, physicalProgressAfter: e.target.value })}
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-500 mb-1">Workers on Site</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={dailyForm.workersOnSite}
+                  onChange={(e) => setDailyForm({ ...dailyForm, workersOnSite: e.target.value })}
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                />
+              </div>
+            </div>
+            <button type="submit" className="w-full py-2 bg-brand-500 text-white text-xs font-semibold rounded-lg hover:bg-brand-600">
+              Submit Site Update
+            </button>
+          </form>
+
+          <div className="lg:col-span-2 space-y-3">
+            {data.dailyUpdates.map((u) => (
+              <div key={u.id} className="bg-white rounded-xl border border-slate-200 p-4">
+                <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
+                  <span className="font-bold text-slate-800">{formatDate(u.update_date)}</span>
+                  <span>{u.workers_on_site} workers · Logged by {u.logged_by_name || 'Staff'}</span>
+                </div>
+                <p className="text-sm font-semibold text-slate-900">{u.work_summary}</p>
+                <p className="text-xs text-emerald-700 mt-1">Completed: {u.completed_work}</p>
+                {u.pending_work && <p className="text-xs text-slate-600 mt-0.5">Pending: {u.pending_work}</p>}
+                {u.delays_or_blockers && u.delays_or_blockers !== 'None' && (
+                  <p className="text-xs text-red-600 mt-0.5 font-medium">Blocker: {u.delays_or_blockers}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'monthly' && (
+        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-500 uppercase">
+              <tr>
+                <th className="px-4 py-3">Month</th>
+                <th className="px-4 py-3">Target Amount</th>
+                <th className="px-4 py-3">Actual Amount</th>
+                <th className="px-4 py-3">Target vs Actual</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {data.monthlyTargets.map((m) => {
+                const target = Number(m.target_amount);
+                const actual = Number(m.actual_amount);
+                const pct = target > 0 ? Math.min(100, Math.round((actual / target) * 100)) : 0;
+                return (
+                  <tr key={m.month_index}>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{m.month_label}</td>
+                    <td className="px-4 py-3">{formatINR(target)}</td>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{formatINR(actual)}</td>
+                    <td className="px-4 py-3 min-w-[200px]">
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${pct >= 95 ? 'bg-emerald-500' : 'bg-brand-500'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="font-semibold w-10 text-right">{pct}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {tab === 'finance' && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <h3 className="text-sm font-bold text-slate-900 mb-3">Project Bills (RA & Final)</h3>
+            <div className="space-y-2">
+              {data.bills.map((b) => (
+                <div key={b.id} className="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
+                  <div>
+                    <div className="font-bold text-slate-900">{b.bill_number} ({b.bill_type.replace('_', ' ')})</div>
+                    <div className="text-slate-500">Generated {formatDate(b.generated_date)}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold text-slate-900">{formatINR(b.amount)}</div>
+                    <StatusBadge value={b.status} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-4">
+            <h3 className="text-sm font-bold text-slate-900 mb-3">Project Expenses</h3>
+            <div className="space-y-2">
+              {data.expenses.map((ex) => (
+                <div key={ex.id} className="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
+                  <div>
+                    <div className="font-bold text-slate-900">{ex.description}</div>
+                    <div className="text-slate-500">{ex.category} · {ex.vendor_name || 'Direct'}</div>
+                  </div>
+                  <div className="font-bold text-slate-900">{formatINR(ex.amount)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'docs' && (
+        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <div className="text-xs font-bold text-slate-700">Completion Certificate Status</div>
+              <div className="mt-1"><StatusBadge value={project.completion_certificate_status} /></div>
+            </div>
+            <select
+              value={project.completion_certificate_status}
+              onChange={(e) => updateCompletionStatus(e.target.value)}
+              className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+            >
+              <option value="PENDING">PENDING</option>
+              <option value="APPLIED">APPLIED</option>
+              <option value="VERIFIED">VERIFIED</option>
+              <option value="ISSUED">ISSUED</option>
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={docType}
+              onChange={(e) => setDocType(e.target.value)}
+              className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+            >
+              <option value="CONTRACT_AGREEMENT">Contract Agreement</option>
+              <option value="INSURANCE_POLICY">Insurance Policy</option>
+              <option value="COMPLETION_CERTIFICATE">Completion Certificate</option>
+              <option value="BILL_COPY">Bill / Measurement Book</option>
+            </select>
+            <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold cursor-pointer">
+              <Upload className="w-4 h-4" /> Upload Document
+              <input type="file" className="hidden" onChange={uploadDocument} />
+            </label>
+          </div>
+
+          <div className="space-y-2">
+            {data.documents.length === 0 ? (
+              <p className="text-xs text-slate-500">No documents uploaded yet.</p>
+            ) : (
+              data.documents.map((d) => (
+                <div key={d.id} className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                  <div>
+                    <div className="font-semibold text-slate-900">{d.file_name}</div>
+                    <div className="text-slate-500">{d.doc_type} · {formatDate(d.created_at)}</div>
+                  </div>
+                  <a
+                    href={`/api/documents/${d.id}/download?token=${encodeURIComponent(getToken() || '')}`}
+                    className="inline-flex items-center gap-1 text-brand-600 font-semibold hover:underline"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Download
+                  </a>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

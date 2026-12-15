@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Civil Contractor ERP",
+    "slug": "civil-contractor-erp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.civilerp.app"
+    },
+    "android": {
+      "package": "com.civilerp.app"
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "plugins": [
+      "expo-asset"
+    ]
+  }
+}
