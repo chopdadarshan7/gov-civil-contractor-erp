@@ -5,13 +5,8 @@
 @layer base {
   body {
     font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    background-color: #ffffff;
-    background-image:
-      radial-gradient(at 12% 15%, rgba(249, 115, 22, 0.18) 0px, transparent 48%),
-      radial-gradient(at 88% 12%, rgba(23, 23, 23, 0.08) 0px, transparent 42%),
-      radial-gradient(at 80% 85%, rgba(249, 115, 22, 0.16) 0px, transparent 50%),
-      radial-gradient(at 15% 85%, rgba(23, 23, 23, 0.07) 0px, transparent 45%);
-    background-attachment: fixed;
+    background-color: #f4f3ef;
+    color: #141a16;
   }
 }
 
@@ -24,23 +19,53 @@
   }
 }
 
+@keyframes radialCurtainOpen {
+  0% {
+    clip-path: circle(150vmax at 40px 40px);
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: circle(0px at 40px 40px);
+    opacity: 0;
+  }
+}
+
+@keyframes appCircleReveal {
+  0% {
+    clip-path: circle(0px at 40px 40px);
+  }
+  100% {
+    clip-path: circle(125vmax at 40px 40px);
+  }
+}
+
 @layer utilities {
   .animate-card-in {
-    animation: fadeIn 0.3s ease-out both;
+    animation: fadeIn 0.25s ease-out both;
   }
   .animate-page-in {
-    animation: fadeIn 0.25s ease-out both;
+    animation: fadeIn 0.2s ease-out both;
+  }
+  .animate-app-reveal {
+    animation: appCircleReveal 1.8s linear both;
   }
 }
 
 @layer components {
+  .scandi-card {
+    @apply bg-white rounded-3xl border border-[#e7e6e1] shadow-[0_2px_10px_rgba(20,26,22,0.03)];
+  }
+  /* Keep legacy class aliases mapped cleanly to the new surface style */
   .glass-white {
-    @apply bg-white/65 backdrop-blur-xl border border-white/75 shadow-lg shadow-neutral-950/5 transition-colors duration-200 hover:bg-white/80;
+    @apply bg-white rounded-3xl border border-[#e7e6e1] shadow-[0_2px_10px_rgba(20,26,22,0.03)];
   }
   .glass-orange {
-    @apply bg-orange-500/80 backdrop-blur-xl border border-orange-300/50 text-white shadow-lg shadow-orange-500/20 transition-colors duration-200 hover:bg-orange-500/90;
+    @apply bg-[#1a4d3e] text-white rounded-3xl border border-[#1a4d3e] shadow-sm;
   }
   .glass-black {
-    @apply bg-neutral-950/80 backdrop-blur-xl border border-white/15 text-white shadow-lg shadow-neutral-950/20 transition-colors duration-200 hover:bg-neutral-950/90;
+    @apply bg-[#141a16] text-white rounded-3xl border border-[#141a16] shadow-sm;
   }
 }

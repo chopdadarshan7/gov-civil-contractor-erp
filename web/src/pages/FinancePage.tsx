@@ -222,41 +222,37 @@ export function FinancePage() {
 
   return (
     <div className="space-y-4">
-      {/* Top Header + Tabs */}
-      <div className="rounded-2xl glass-black p-4 sm:p-5 border-b-4 border-b-orange-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-extrabold">Finance Dashboard &amp; Billing</h2>
-          <p className="text-xs text-neutral-300 mt-0.5">
-            EMD, Bank Guarantee, Security Deposit, Tender Fees, RA/Final Bills &amp; Activity Calendar
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Top Action Bar */}
+      <div className="scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           {(['overview', 'bills', 'expenses'] as const).map((k) => (
             <button
               key={k}
               onClick={() => setTab(k)}
-              className={`px-3 py-2 rounded-xl text-xs font-extrabold transition ${
-                tab === k ? 'bg-orange-500 text-white shadow' : 'bg-white/15 text-white hover:bg-white/25'
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
+                tab === k ? 'bg-[#141a16] text-white' : 'bg-[#f4f3ef] text-[#52524e] hover:text-[#141a16]'
               }`}
             >
-              {k === 'overview' ? 'Finance Dashboard' : k === 'bills' ? `Bills (${bills.length})` : `Expenses (${expenses.length})`}
+              {k === 'overview' ? 'Finance Overview' : k === 'bills' ? `Bills (${bills.length})` : `Expenses (${expenses.length})`}
             </button>
           ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => downloadExport('finance', 'xlsx')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-xs font-semibold text-[#141a16]"
           >
-            <Download className="w-3.5 h-3.5" /> Excel
+            <Download className="w-3.5 h-3.5" /> CSV
           </button>
           <button
             onClick={() => downloadExport('finance', 'pdf')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-xs font-semibold text-[#141a16]"
           >
             <Download className="w-3.5 h-3.5" /> PDF
           </button>
           <button
             onClick={() => setShowBillModal(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold transition"
           >
             <Plus className="w-4 h-4" /> Generate Bill
           </button>
@@ -269,56 +265,56 @@ export function FinancePage() {
           <div className="xl:col-span-9 space-y-4">
             {/* Top 5 Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              <div className="glass-white rounded-2xl p-4 space-y-1.5">
-                <div className="text-xs font-extrabold text-neutral-950">EMD Payment &amp; Refund Summary</div>
-                <div className="text-[11px] font-semibold text-orange-600">
+              <div className="scandi-card p-4 space-y-1.5">
+                <div className="text-xs font-bold text-[#141a16]">EMD Payment &amp; Refund</div>
+                <div className="text-[11px] font-semibold text-[#1a4d3e]">
                   Paid EMD: {emdMetrics.paidCount} ({formatINR(emdMetrics.paidAmt)})
                 </div>
-                <div className="text-[11px] font-semibold text-neutral-700">
+                <div className="text-[11px] font-medium text-[#71716d]">
                   Refund EMD: {emdMetrics.refundedCount} ({formatINR(emdMetrics.refundedAmt)})
                 </div>
               </div>
 
-              <div className="glass-white rounded-2xl p-4 space-y-1.5">
-                <div className="text-xs font-extrabold text-neutral-950">SD / PBG Payment &amp; Refund</div>
-                <div className="text-[11px] font-semibold text-orange-600">
+              <div className="scandi-card p-4 space-y-1.5">
+                <div className="text-xs font-bold text-[#141a16]">SD / PBG Summary</div>
+                <div className="text-[11px] font-semibold text-[#1a4d3e]">
                   Active PBG (5%): {formatINR(emdMetrics.totalPbg)}
                 </div>
-                <div className="text-[11px] font-semibold text-neutral-700">
+                <div className="text-[11px] font-medium text-[#71716d]">
                   Released SD: {formatINR(emdMetrics.completedSd)}
                 </div>
               </div>
 
-              <div className="glass-white rounded-2xl p-4 space-y-1.5">
-                <div className="text-xs font-extrabold text-neutral-950">EMD Under Process</div>
-                <div className="text-[11px] font-semibold text-orange-600">
-                  Refund Requested: {emdMetrics.processCount} ({formatINR(emdMetrics.processAmt)})
+              <div className="scandi-card p-4 space-y-1.5">
+                <div className="text-xs font-bold text-[#141a16]">EMD Under Process</div>
+                <div className="text-[11px] font-semibold text-[#92400e]">
+                  Refund Req: {emdMetrics.processCount} ({formatINR(emdMetrics.processAmt)})
                 </div>
-                <div className="text-[11px] font-semibold text-neutral-700">
-                  Pending Payment: {emdMetrics.pendingCount}
+                <div className="text-[11px] font-medium text-[#71716d]">
+                  Pending: {emdMetrics.pendingCount}
                 </div>
               </div>
 
-              <div className="glass-white rounded-2xl p-4 space-y-1.5">
-                <div className="text-xs font-extrabold text-neutral-950">EMD &amp; SD Forfeited</div>
-                <div className="text-[11px] font-semibold text-orange-600">
+              <div className="scandi-card p-4 space-y-1.5">
+                <div className="text-xs font-bold text-[#141a16]">EMD &amp; SD Forfeited</div>
+                <div className="text-[11px] font-semibold text-[#991b1b]">
                   Forfeited EMD: {emdMetrics.forfeitedCount} ({formatINR(emdMetrics.forfeitedAmt)})
                 </div>
-                <div className="text-[11px] font-semibold text-neutral-700">Forfeited SD: 0 (₹0)</div>
+                <div className="text-[11px] font-medium text-[#71716d]">Forfeited SD: 0 (₹0)</div>
               </div>
 
-              <div className="glass-white rounded-2xl p-4 space-y-1.5">
-                <div className="text-xs font-extrabold text-neutral-950">Bills &amp; Outstanding</div>
-                <div className="text-[11px] font-semibold text-orange-600">
+              <div className="scandi-card p-4 space-y-1.5">
+                <div className="text-xs font-bold text-[#141a16]">Bills &amp; Outstanding</div>
+                <div className="text-[11px] font-semibold text-[#1a4d3e]">
                   Received: {formatINR(t.total_received)}
                 </div>
-                <div className="text-[11px] font-semibold text-neutral-700">
+                <div className="text-[11px] font-medium text-[#71716d]">
                   Outstanding: {formatINR(t.total_outstanding)}
                 </div>
               </div>
             </div>
 
-            {/* Middle 4 Instrument Cards: BG, Security Deposit, Fees, Others */}
+            {/* Middle 4 Instrument Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 {
@@ -348,13 +344,13 @@ export function FinancePage() {
               ].map((card) => {
                 const Icon = card.icon;
                 return (
-                  <div key={card.title} className="glass-white rounded-2xl p-4 space-y-2.5">
-                    <div className="w-11 h-11 rounded-xl bg-neutral-950 text-orange-500 flex items-center justify-center shadow">
-                      <Icon className="w-6 h-6" />
+                  <div key={card.title} className="scandi-card p-4 space-y-2.5">
+                    <div className="w-10 h-10 rounded-full bg-[#f4f3ef] text-[#141a16] flex items-center justify-center">
+                      <Icon className="w-5 h-5" />
                     </div>
-                    <div className="text-base font-extrabold text-neutral-950">{card.title}</div>
-                    <div className="text-xs font-semibold text-orange-600">{card.line1}</div>
-                    <div className="text-xs font-medium text-neutral-600">{card.line2}</div>
+                    <div className="text-sm font-bold text-[#141a16]">{card.title}</div>
+                    <div className="text-xs font-semibold text-[#1a4d3e]">{card.line1}</div>
+                    <div className="text-xs text-[#71716d]">{card.line2}</div>
                   </div>
                 );
               })}
@@ -362,55 +358,55 @@ export function FinancePage() {
 
             {/* Bottom Row: EMD Card + Interactive Calendar */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
-              <div className="lg:col-span-4 glass-white rounded-2xl p-5 flex flex-col justify-between">
+              <div className="lg:col-span-4 scandi-card p-5 flex flex-col justify-between">
                 <div className="space-y-3">
-                  <div className="w-12 h-12 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow">
-                    <Banknote className="w-6 h-6" />
+                  <div className="w-11 h-11 rounded-full bg-[#e8f5ee] text-[#1a4d3e] flex items-center justify-center">
+                    <Banknote className="w-5 h-5" />
                   </div>
-                  <div className="text-lg font-extrabold text-neutral-950">EMD Overview</div>
+                  <div className="text-base font-bold text-[#141a16]">EMD Overview</div>
                   <div className="space-y-1 text-xs">
-                    <div className="font-semibold text-orange-600">
+                    <div className="font-semibold text-[#1a4d3e]">
                       Pending / In-Process: {formatINR(emdMetrics.pendingAmt + emdMetrics.processAmt)}
                     </div>
-                    <div className="font-medium text-neutral-700">
+                    <div className="font-medium text-[#141a16]">
                       Paid EMD Active: {formatINR(emdMetrics.paidAmt)}
                     </div>
-                    <div className="font-medium text-neutral-500">
+                    <div className="text-[#71716d]">
                       Refunded Total: {formatINR(emdMetrics.refundedAmt)}
                     </div>
                   </div>
                 </div>
                 <button
                   onClick={() => setTab('bills')}
-                  className="mt-4 w-full py-2.5 rounded-xl bg-neutral-950 hover:bg-orange-500 text-white text-xs font-extrabold transition"
+                  className="mt-4 w-full py-2.5 rounded-full bg-[#141a16] hover:bg-[#1a4d3e] text-white text-xs font-semibold transition"
                 >
                   Manage Bills &amp; Receipts →
                 </button>
               </div>
 
               {/* Interactive Calendar */}
-              <div className="lg:col-span-8 glass-white rounded-2xl p-5">
+              <div className="lg:col-span-8 scandi-card p-5">
                 <div className="flex items-center justify-between mb-4">
                   <button
                     type="button"
                     onClick={() => setCalDate(new Date(calDate.getFullYear(), calDate.getMonth() - 1, 1))}
-                    className="p-1.5 rounded-lg bg-white border border-neutral-200 text-neutral-800 hover:border-orange-500"
+                    className="p-1.5 rounded-full bg-[#f4f3ef] text-[#141a16] hover:bg-[#e7e6e1]"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <div className="text-sm font-extrabold text-neutral-950">
+                  <div className="text-sm font-bold text-[#141a16]">
                     {calDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
                   </div>
                   <button
                     type="button"
                     onClick={() => setCalDate(new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1))}
-                    className="p-1.5 rounded-lg bg-white border border-neutral-200 text-neutral-800 hover:border-orange-500"
+                    className="p-1.5 rounded-full bg-[#f4f3ef] text-[#141a16] hover:bg-[#e7e6e1]"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-neutral-500 mb-2">
+                <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#71716d] mb-2">
                   {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
                     <div key={d}>{d}</div>
                   ))}
@@ -428,21 +424,17 @@ export function FinancePage() {
                         onClick={() => setSelectedDay(c.iso)}
                         className={`py-2 rounded-xl flex flex-col items-center justify-center transition ${
                           isSelected
-                            ? 'bg-orange-500 text-white font-extrabold shadow'
+                            ? 'bg-[#e8f5ee] text-[#1a4d3e] font-bold border border-[#bbf7d0]'
                             : c.inMonth
                             ? isWeekend
-                              ? 'text-orange-600 font-semibold hover:bg-orange-50'
-                              : 'text-neutral-900 font-semibold hover:bg-orange-50'
-                            : 'text-neutral-300'
+                              ? 'text-[#991b1b] font-medium hover:bg-[#f4f3ef]'
+                              : 'text-[#141a16] font-medium hover:bg-[#f4f3ef]'
+                            : 'text-[#c4c3bd]'
                         }`}
                       >
                         <span>{c.day}</span>
                         {dayEvents && dayEvents.length > 0 && (
-                          <span
-                            className={`mt-0.5 w-4 h-0.5 rounded-full ${
-                              isSelected ? 'bg-white' : 'bg-orange-500'
-                            }`}
-                          />
+                          <span className="mt-0.5 w-4 h-0.5 rounded-full bg-[#1a4d3e]" />
                         )}
                       </button>
                     );
@@ -453,34 +445,34 @@ export function FinancePage() {
           </div>
 
           {/* Right Panel: Today's Activity */}
-          <div className="xl:col-span-3 glass-white rounded-2xl overflow-hidden flex flex-col">
-            <div className="px-4 py-3.5 bg-neutral-950 text-white border-b-2 border-orange-500 flex items-center justify-between">
-              <span className="text-sm font-extrabold">Today&apos;s Activity</span>
-              <span className="text-[11px] text-orange-400 font-bold">{formatDate(selectedDay)}</span>
+          <div className="xl:col-span-3 scandi-card overflow-hidden flex flex-col">
+            <div className="px-4 py-3.5 bg-[#141a16] text-white flex items-center justify-between">
+              <span className="text-sm font-bold">Today&apos;s Activity</span>
+              <span className="text-[11px] text-[#bbf7d0] font-semibold">{formatDate(selectedDay)}</span>
             </div>
             <div className="p-4 space-y-3 max-h-[540px] overflow-y-auto">
               {selectedEvents.length > 0 && (
                 <div className="space-y-2">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#1a4d3e]">
                     Scheduled on {formatDate(selectedDay)}
                   </div>
                   {selectedEvents.map((ev, i) => (
-                    <div key={i} className="p-2.5 rounded-xl bg-orange-50 border border-orange-200 text-xs">
-                      <div className="font-bold text-neutral-950">{ev.title}</div>
-                      <div className="text-[11px] text-neutral-600 mt-0.5">{ev.meta}</div>
+                    <div key={i} className="p-2.5 rounded-2xl bg-[#e8f5ee] border border-[#bbf7d0] text-xs">
+                      <div className="font-bold text-[#141a16]">{ev.title}</div>
+                      <div className="text-[11px] text-[#52524e] mt-0.5">{ev.meta}</div>
                     </div>
                   ))}
                 </div>
               )}
 
               <div className="space-y-2">
-                <div className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">
-                  Recent Financial &amp; System Activity
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#71716d]">
+                  Recent Activity
                 </div>
                 {audits.slice(0, 8).map((a) => (
-                  <div key={a.id} className="p-2.5 rounded-xl bg-white/70 border border-neutral-200 text-xs">
-                    <div className="font-bold text-neutral-950">{a.action.replace(/_/g, ' ')}</div>
-                    <div className="text-[11px] text-neutral-600 mt-0.5">
+                  <div key={a.id} className="p-2.5 rounded-2xl bg-[#f4f3ef] text-xs">
+                    <div className="font-bold text-[#141a16]">{a.action.replace(/_/g, ' ')}</div>
+                    <div className="text-[11px] text-[#71716d] mt-0.5">
                       {a.actor_name || 'System'} · {a.entity_type}
                     </div>
                   </div>

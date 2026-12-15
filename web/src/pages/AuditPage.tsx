@@ -18,30 +18,26 @@ export function AuditPage() {
   }, []);
 
   return (
-    <div className="space-y-5">
-      <div className="rounded-2xl glass-black p-5 border-b-4 border-b-orange-500">
-        <h2 className="text-xl font-extrabold">System Audit Trail</h2>
-        <p className="text-xs text-neutral-300 mt-0.5">Immutable log of tender awards, billing updates, checklists, and logins</p>
-      </div>
-      <div className="glass-white rounded-2xl overflow-x-auto">
+    <div className="h-[calc(100vh-7.5rem)] flex flex-col gap-3">
+      <div className="flex-1 min-h-0 scandi-card overflow-auto">
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-50 text-slate-500 uppercase">
+          <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
             <tr>
-              <th className="px-4 py-3">Timestamp</th>
-              <th className="px-4 py-3">Actor</th>
-              <th className="px-4 py-3">Action</th>
-              <th className="px-4 py-3">Entity</th>
-              <th className="px-4 py-3">Details</th>
+              <th className="px-4 py-3.5 font-semibold">Timestamp</th>
+              <th className="px-4 py-3.5 font-semibold">Actor</th>
+              <th className="px-4 py-3.5 font-semibold">Action</th>
+              <th className="px-4 py-3.5 font-semibold">Entity</th>
+              <th className="px-4 py-3.5 font-semibold">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#f4f3ef]">
             {logs.map((l) => (
-              <tr key={l.id}>
-                <td className="px-4 py-3 text-slate-500">{new Date(l.created_at).toLocaleString('en-IN')}</td>
-                <td className="px-4 py-3 font-semibold text-slate-900">{l.actor_name || 'System'}</td>
-                <td className="px-4 py-3 font-mono text-[11px] text-brand-700">{l.action}</td>
+              <tr key={l.id} className="hover:bg-[#faf9f6]">
+                <td className="px-4 py-3 text-[#71716d]">{new Date(l.created_at).toLocaleString('en-IN')}</td>
+                <td className="px-4 py-3 font-bold text-[#141a16]">{l.actor_name || 'System'}</td>
+                <td className="px-4 py-3 font-mono text-[11px] text-[#1a4d3e] font-semibold">{l.action}</td>
                 <td className="px-4 py-3">{l.entity_type}</td>
-                <td className="px-4 py-3 text-slate-600 font-mono text-[11px] max-w-xs truncate">
+                <td className="px-4 py-3 text-[#52524e] font-mono text-[11px] max-w-xs truncate">
                   {l.details ? JSON.stringify(l.details) : '—'}
                 </td>
               </tr>

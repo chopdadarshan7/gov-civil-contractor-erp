@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CheckCheck, Plus, Search } from 'lucide-react';
 import { api, formatDate } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
@@ -53,6 +54,7 @@ const DESIGNATIONS = [
 
 export function AttendancePage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const canAddEmployee = user && ['SUPER_ADMIN', 'PROJECT_MANAGER', 'ACCOUNTANT'].includes(user.role);
 
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
@@ -61,7 +63,12 @@ export function AttendancePage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [summary, setSummary] = useState<MonthlySummary[]>([]);
   const [view, setView] = useState<'daily' | 'monthly'>('daily');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) setSearch(qParam);
+  }, [searchParams]);
   const [siteFilter, setSiteFilter] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [error, setError] = useState('');
@@ -178,37 +185,71 @@ export function AttendancePage() {
   });
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl glass-black p-5 border-b-4 border-b-orange-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-extrabold">Site-wise Employee Attendance</h2>
-          <p className="text-xs text-neutral-300 mt-0.5">
-            Easy employee onboarding, daily site muster roll, and monthly attendance summary
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="h-[calc(100vh-7.5rem)] flex flex-col gap-3">
+      {error && <div className="shrink-0 p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
+
+      {/* Search, Site Filter, Date & Actions Bar */}
+      <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-2.5" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search person, code, designation, or project..."
+              className="w-full pl-9 pr-3 py-2 text-xs bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
+            />
+          </div>
+          <select
+            value={siteFilter}
+            onChange={(e) => setSiteFilter(e.target.value)}
+            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
+          >
+            <option value="">All Sites ({employees.length})</option>
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.work_order_number} · {p.name.slice(0, 24)}
+              </option>
+            ))}
+          </select>
           <input
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="px-3 py-2 text-xs rounded-xl bg-white text-neutral-950 font-semibold"
+            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
           />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setView('daily')}
-            className={`px-3 py-2 text-xs font-bold rounded-xl ${view === 'daily' ? 'bg-orange-500 text-white shadow' : 'bg-white/15 text-white hover:bg-white/25'}`}
+            className={`px-3.5 py-2 text-xs font-semibold rounded-full transition ${
+              view === 'daily' ? 'bg-[#141a16] text-white' : 'bg-[#f4f3ef] text-[#52524e]'
+            }`}
           >
             Daily Roll
           </button>
           <button
             onClick={() => setView('monthly')}
-            className={`px-3 py-2 text-xs font-bold rounded-xl ${view === 'monthly' ? 'bg-orange-500 text-white shadow' : 'bg-white/15 text-white hover:bg-white/25'}`}
+            className={`px-3.5 py-2 text-xs font-semibold rounded-full transition ${
+              view === 'monthly' ? 'bg-[#141a16] text-white' : 'bg-[#f4f3ef] text-[#52524e]'
+            }`}
           >
             Monthly Summary
           </button>
+          {view === 'daily' && (
+            <button
+              onClick={markVisiblePresent}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-[#141a16] text-xs font-semibold transition"
+            >
+              <CheckCheck className="w-4 h-4" /> Mark Unmarked Present
+            </button>
+          )}
           {canAddEmployee && (
             <button
               onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold transition"
             >
               <Plus className="w-4 h-4" /> Add Employee
             </button>
@@ -216,70 +257,34 @@ export function AttendancePage() {
         </div>
       </div>
 
-      {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded-xl">{error}</div>}
-
-      {/* Search, Site Filter & Bulk Action Bar */}
-      <div className="glass-white rounded-2xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-orange-500 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search person name, employee code, designation, or project/work order..."
-            className="w-full pl-9 pr-3 py-2 text-xs font-medium border border-neutral-200 rounded-xl bg-white text-neutral-950 focus:outline-none focus:ring-2 focus:ring-orange-500"
-          />
-        </div>
-        <select
-          value={siteFilter}
-          onChange={(e) => setSiteFilter(e.target.value)}
-          className="px-3 py-2 text-xs font-semibold border border-neutral-200 rounded-xl bg-white text-neutral-900"
-        >
-          <option value="">All Sites ({employees.length})</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.work_order_number} · {p.name.slice(0, 26)}
-            </option>
-          ))}
-        </select>
-        {view === 'daily' && (
-          <button
-            onClick={markVisiblePresent}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-neutral-950 hover:bg-orange-500 text-white text-xs font-bold transition"
-          >
-            <CheckCheck className="w-4 h-4" /> Mark Unmarked Present
-          </button>
-        )}
-      </div>
-
       {view === 'daily' ? (
-        <div className="glass-white rounded-2xl overflow-x-auto">
+        <div className="flex-1 min-h-0 scandi-card overflow-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-neutral-950 text-white uppercase">
+            <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
-                <th className="px-4 py-3">Employee</th>
-                <th className="px-4 py-3">Designation</th>
-                <th className="px-4 py-3">Assigned Site</th>
-                <th className="px-4 py-3">Status ({formatDate(date)})</th>
-                <th className="px-4 py-3">Mark Attendance</th>
+                <th className="px-4 py-3.5 font-semibold">Employee</th>
+                <th className="px-4 py-3.5 font-semibold">Designation</th>
+                <th className="px-4 py-3.5 font-semibold">Assigned Site</th>
+                <th className="px-4 py-3.5 font-semibold">Status ({formatDate(date)})</th>
+                <th className="px-4 py-3.5 font-semibold">Mark Attendance</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-[#f4f3ef]">
               {filteredEmployees.map((e) => {
                 const rec = recordByEmp.get(e.id);
                 return (
-                  <tr key={e.id} className="hover:bg-orange-50/40">
+                  <tr key={e.id} className="hover:bg-[#faf9f6]">
                     <td className="px-4 py-3">
-                      <div className="font-bold text-neutral-950">{e.full_name}</div>
-                      <div className="text-[11px] text-neutral-400">{e.employee_code}</div>
+                      <div className="font-bold text-[#141a16]">{e.full_name}</div>
+                      <div className="text-[11px] text-[#71716d]">{e.employee_code}</div>
                     </td>
-                    <td className="px-4 py-3 text-neutral-700">{e.designation}</td>
+                    <td className="px-4 py-3 text-[#52524e]">{e.designation}</td>
                     <td className="px-4 py-3">
-                      <span className="font-semibold text-neutral-900">{e.work_order_number || '—'}</span>
-                      <div className="text-[11px] text-neutral-500 max-w-[200px] truncate">{e.project_name || ''}</div>
+                      <span className="font-semibold text-[#141a16]">{e.work_order_number || '—'}</span>
+                      <div className="text-[11px] text-[#71716d] max-w-[200px] truncate">{e.project_name || ''}</div>
                     </td>
                     <td className="px-4 py-3">
-                      {rec ? <StatusBadge value={rec.status} /> : <span className="text-neutral-400">Not marked</span>}
+                      {rec ? <StatusBadge value={rec.status} /> : <span className="text-[#9c9b96]">Not marked</span>}
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex gap-1.5">
@@ -287,10 +292,10 @@ export function AttendancePage() {
                           <button
                             key={st}
                             onClick={() => mark(e, st)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
                               rec?.status === st
-                                ? 'bg-orange-500 text-white border-orange-500'
-                                : 'bg-white text-neutral-700 border-neutral-200 hover:border-orange-400'
+                                ? 'bg-[#1a4d3e] text-white border-[#1a4d3e]'
+                                : 'bg-white text-[#52524e] border-[#e7e6e1] hover:border-[#141a16]'
                             }`}
                           >
                             {st === 'HALF_DAY' ? 'Half' : st.charAt(0) + st.slice(1).toLowerCase()}
@@ -305,27 +310,27 @@ export function AttendancePage() {
           </table>
         </div>
       ) : (
-        <div className="glass-white rounded-2xl overflow-x-auto">
+        <div className="flex-1 min-h-0 scandi-card overflow-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-neutral-950 text-white uppercase">
+            <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
-                <th className="px-4 py-3">Employee</th>
-                <th className="px-4 py-3">Designation</th>
-                <th className="px-4 py-3">Present</th>
-                <th className="px-4 py-3">Half Day</th>
-                <th className="px-4 py-3">Absent</th>
-                <th className="px-4 py-3">Leave</th>
+                <th className="px-4 py-3.5 font-semibold">Employee</th>
+                <th className="px-4 py-3.5 font-semibold">Designation</th>
+                <th className="px-4 py-3.5 font-semibold">Present</th>
+                <th className="px-4 py-3.5 font-semibold">Half Day</th>
+                <th className="px-4 py-3.5 font-semibold">Absent</th>
+                <th className="px-4 py-3.5 font-semibold">Leave</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-[#f4f3ef]">
               {filteredSummary.map((s) => (
                 <tr key={s.employee_id}>
-                  <td className="px-4 py-3 font-bold text-neutral-950">{s.full_name} ({s.employee_code})</td>
+                  <td className="px-4 py-3 font-bold text-[#141a16]">{s.full_name} ({s.employee_code})</td>
                   <td className="px-4 py-3">{s.designation}</td>
-                  <td className="px-4 py-3 font-bold text-emerald-700">{s.present_days}</td>
-                  <td className="px-4 py-3 text-amber-700">{s.half_days}</td>
-                  <td className="px-4 py-3 text-red-600">{s.absent_days}</td>
-                  <td className="px-4 py-3 text-neutral-600">{s.leave_days}</td>
+                  <td className="px-4 py-3 font-bold text-[#1a4d3e]">{s.present_days}</td>
+                  <td className="px-4 py-3 text-[#92400e]">{s.half_days}</td>
+                  <td className="px-4 py-3 text-[#991b1b]">{s.absent_days}</td>
+                  <td className="px-4 py-3 text-[#71716d]">{s.leave_days}</td>
                 </tr>
               ))}
             </tbody>

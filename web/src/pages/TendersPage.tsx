@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, Award, Download, Search } from 'lucide-react';
 import { api, downloadExport, formatDate, formatINR } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
@@ -88,10 +89,18 @@ const NOTE_PRESETS = [
 
 export function TendersPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const canEdit = user && ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT'].includes(user.role);
   const [tenders, setTenders] = useState<Tender[]>([]);
   const [users, setUsers] = useState<UserOption[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) {
+      setSearch(qParam);
+    }
+  }, [searchParams]);
   const [statusFilter, setStatusFilter] = useState('');
   const [emdFilter, setEmdFilter] = useState('');
   const [showCreate, setShowCreate] = useState(false);
@@ -147,7 +156,7 @@ export function TendersPage() {
   useEffect(() => {
     load().catch((e) => setError((e as Error).message));
     api<UserOption[]>('/auth/users').then(setUsers).catch(() => {});
-  }, [statusFilter, emdFilter]);
+  }, [statusFilter, emdFilter, searchParams]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -211,31 +220,70 @@ export function TendersPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-5.5rem)] flex flex-col gap-3">
-      <div className="shrink-0 rounded-2xl glass-black p-5 border-b-4 border-b-orange-500 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-extrabold">Tender & EMD Management</h2>
-          <p className="text-xs text-neutral-300 mt-0.5">
-            Track government tenders, bid openings, EMD payments/refunds, and convert won tenders to work orders
-          </p>
+    <div className="h-[calc(100vh-7.5rem)] flex flex-col gap-3">
+      {/* Filters & Actions Bar */}
+      <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-2.5" />
+            <input
+              type="text"
+              placeholder="Search tender no, title, or department..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && load()}
+              className="w-full pl-9 pr-3 py-2 text-xs bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
+            />
+          </div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
+          >
+            <option value="">All Statuses</option>
+            <option value="DRAFT">Draft</option>
+            <option value="SUBMITTED">Submitted</option>
+            <option value="TECHNICAL_OPENED">Technical Opened</option>
+            <option value="FINANCIAL_OPENED">Financial Opened</option>
+            <option value="WON">Won</option>
+            <option value="REJECTED">Rejected</option>
+          </select>
+          <select
+            value={emdFilter}
+            onChange={(e) => setEmdFilter(e.target.value)}
+            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
+          >
+            <option value="">All EMD Statuses</option>
+            <option value="PENDING">EMD Pending</option>
+            <option value="PAID">EMD Paid</option>
+            <option value="REFUND_REQUESTED">Refund Requested</option>
+            <option value="REFUNDED">Refunded</option>
+          </select>
+          <button
+            onClick={load}
+            className="px-4 py-2 rounded-full bg-[#141a16] text-white text-xs font-semibold"
+          >
+            Search
+          </button>
         </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => downloadExport('tenders', 'xlsx')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-xs font-semibold text-[#141a16]"
           >
-            <Download className="w-3.5 h-3.5" /> Excel
+            <Download className="w-3.5 h-3.5" /> CSV
           </button>
           <button
             onClick={() => downloadExport('tenders', 'pdf')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold text-white"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-xs font-semibold text-[#141a16]"
           >
             <Download className="w-3.5 h-3.5" /> PDF
           </button>
           {canEdit && (
             <button
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold shadow"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold transition"
             >
               <Plus className="w-4 h-4" /> Register Tender
             </button>
@@ -243,65 +291,20 @@ export function TendersPage() {
         </div>
       </div>
 
-      {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">{error}</div>}
+      {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-2xl">{error}</div>}
 
-      {/* Filters */}
-      <div className="shrink-0 glass-white rounded-2xl p-3 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            placeholder="Search tender no, title, or department..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && load()}
-            className="w-full pl-9 pr-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500"
-          />
-        </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
-        >
-          <option value="">All Statuses</option>
-          <option value="DRAFT">Draft</option>
-          <option value="SUBMITTED">Submitted</option>
-          <option value="TECHNICAL_OPENED">Technical Opened</option>
-          <option value="FINANCIAL_OPENED">Financial Opened</option>
-          <option value="WON">Won</option>
-          <option value="REJECTED">Rejected</option>
-        </select>
-        <select
-          value={emdFilter}
-          onChange={(e) => setEmdFilter(e.target.value)}
-          className="px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
-        >
-          <option value="">All EMD Statuses</option>
-          <option value="PENDING">EMD Pending</option>
-          <option value="PAID">EMD Paid</option>
-          <option value="REFUND_REQUESTED">Refund Requested</option>
-          <option value="REFUNDED">Refunded</option>
-        </select>
-        <button
-          onClick={load}
-          className="px-3 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold"
-        >
-          Search
-        </button>
-      </div>
-
-      {/* Scrollable Table with Sticky Header */}
-      <div className="flex-1 min-h-0 glass-white rounded-2xl overflow-auto">
+      {/* Scrollable Table with Sticky Black Header */}
+      <div className="flex-1 min-h-0 scandi-card overflow-auto">
         <table className="w-full text-left text-xs">
-          <thead className="sticky top-0 z-10 bg-neutral-950 text-white uppercase shadow-sm">
+          <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
             <tr>
-              <th className="px-4 py-3">Tender</th>
-              <th className="px-4 py-3">Department / Site</th>
-              <th className="px-4 py-3">Quotation / EMD</th>
-              <th className="px-4 py-3">EMD Status</th>
-              <th className="px-4 py-3">Bids</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Actions</th>
+              <th className="px-4 py-3.5 font-semibold">Tender</th>
+              <th className="px-4 py-3.5 font-semibold">Department / Site</th>
+              <th className="px-4 py-3.5 font-semibold">Quotation / EMD</th>
+              <th className="px-4 py-3.5 font-semibold">EMD Status</th>
+              <th className="px-4 py-3.5 font-semibold">Bids</th>
+              <th className="px-4 py-3.5 font-semibold">Status</th>
+              <th className="px-4 py-3.5 font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, AlertCircle, Upload, Download } from 'lucide-react';
-import { api, formatDate, formatINR, getToken } from '../lib/api';
+import { api, formatDate, formatINR } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
 
 interface ProjectDetail {
@@ -75,6 +75,7 @@ interface ProjectDetail {
     file_name: string;
     created_at: string;
     uploaded_by_name: string | null;
+    data_url?: string;
   }>;
 }
 
@@ -463,8 +464,9 @@ export function ProjectDetailPage() {
                     <div className="text-slate-500">{d.doc_type} · {formatDate(d.created_at)}</div>
                   </div>
                   <a
-                    href={`/api/documents/${d.id}/download?token=${encodeURIComponent(getToken() || '')}`}
-                    className="inline-flex items-center gap-1 text-brand-600 font-semibold hover:underline"
+                    href={d.data_url || `data:text/plain;charset=utf-8,${encodeURIComponent(`Document: ${d.file_name}\nType: ${d.doc_type}`)}`}
+                    download={d.file_name}
+                    className="inline-flex items-center gap-1 text-[#1a4d3e] font-semibold hover:underline"
                   >
                     <Download className="w-3.5 h-3.5" /> Download
                   </a>

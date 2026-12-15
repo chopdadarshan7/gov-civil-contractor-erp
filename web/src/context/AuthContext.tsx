@@ -34,6 +34,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
+    sessionStorage.setItem('civil_erp_just_logged_in', '1');
     setToken(data.token);
     setUser(data.user);
   }

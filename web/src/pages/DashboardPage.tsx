@@ -1,22 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  FileSpreadsheet,
   Building2,
+  FileSpreadsheet,
   IndianRupee,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Users,
+  MoreHorizontal,
   TrendingUp,
-  Calendar,
-  Briefcase,
-  ChevronLeft,
-  ChevronRight,
+  AlertCircle,
+  Clock,
 } from 'lucide-react';
 import { api, formatDate, formatINR } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
-import { useAuth } from '../context/AuthContext';
 
 interface DashboardData {
   kpis: {
@@ -71,37 +65,10 @@ interface DashboardData {
   }>;
 }
 
-const HERO_SLIDES = [
-  {
-    tag: 'Highways & Flyovers',
-    sub: "Here's what's happening across your active road & flyover sites today",
-  },
-  {
-    tag: 'Drainage & Stormwater',
-    sub: 'Track stormwater networks, culverts & municipal compliance in real time',
-  },
-  {
-    tag: 'Buildings & Civic Towers',
-    sub: 'Monitor hospital annexes, court complexes & polytechnic builds',
-  },
-  {
-    tag: 'Smart City & Bridges',
-    sub: 'Live physical vs financial progress across all government work orders',
-  },
-];
-
-function getGreeting(): string {
-  const hr = new Date().getHours();
-  if (hr < 12) return 'Good morning';
-  if (hr < 17) return 'Good afternoon';
-  return 'Good evening';
-}
-
 export function DashboardPage() {
-  const { user } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
+  const [activeBarIdx, setActiveBarIdx] = useState<number>(4);
   const [error, setError] = useState('');
-  const [slideIdx, setSlideIdx] = useState(0);
 
   useEffect(() => {
     api<DashboardData>('/dashboard')
@@ -109,325 +76,253 @@ export function DashboardPage() {
       .catch((err) => setError((err as Error).message));
   }, []);
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 4000);
-    return () => clearInterval(timer);
-  }, []);
-
-  if (error) return <div className="p-4 bg-red-50 text-red-700 rounded-xl text-sm">{error}</div>;
-  if (!data) return <div className="p-8 text-center text-neutral-500 text-sm">Loading ERP dashboard...</div>;
+  if (error) return <div className="p-4 bg-red-50 text-red-700 rounded-3xl text-sm">{error}</div>;
+  if (!data) return <div className="p-8 text-center text-[#71716d] text-sm">Loading dashboard...</div>;
 
   const { kpis } = data;
 
-  const cardStyle =
-    'bg-gradient-to-br from-orange-500/20 via-white/80 to-orange-100/70 border-orange-300/70 text-neutral-950 shadow-orange-500/10';
-  const iconStyle = 'bg-orange-500 text-white';
-  const subStyle = 'text-neutral-700';
-
-  const cards = [
+  const topCards = [
+    {
+      label: 'Total Projects',
+      value: kpis.totalProjects,
+      pill: `${kpis.activeProjects} Active`,
+      pillGood: true,
+      sub: `${kpis.delayedProjects} delayed · ${kpis.incompleteChecklistProjects} RED checklists`,
+      icon: Building2,
+      to: '/projects',
+    },
     {
       label: 'Total Tenders',
       value: kpis.totalTenders,
-      sub: `${kpis.wonTenders} won · ${kpis.openTenders} open`,
+      pill: `${kpis.wonTenders} Won`,
+      pillGood: true,
+      sub: `${kpis.openTenders} open · ${kpis.pendingEmdCount} EMD pending`,
       icon: FileSpreadsheet,
-      glass: cardStyle,
-      iconCls: iconStyle,
-      subCls: subStyle,
+      to: '/tenders',
     },
     {
-      label: 'Active Projects',
-      value: kpis.activeProjects,
-      sub: `${kpis.delayedProjects} delayed · ${kpis.totalProjects} total`,
-      icon: Building2,
-      glass: cardStyle,
-      iconCls: iconStyle,
-      subCls: subStyle,
-    },
-    {
-      label: 'Total Contract Value',
+      label: 'Contract Value',
       value: formatINR(kpis.totalContractValue),
-      sub: `Phys ${kpis.avgPhysicalProgress}% · Fin ${kpis.avgFinancialProgress}%`,
-      icon: IndianRupee,
-      glass: cardStyle,
-      iconCls: iconStyle,
-      subCls: subStyle,
-    },
-    {
-      label: 'Pending EMD Refunds',
-      value: kpis.pendingEmdCount,
-      sub: formatINR(kpis.pendingEmdAmount),
-      icon: Clock,
-      glass: cardStyle,
-      iconCls: iconStyle,
-      subCls: subStyle,
-    },
-    {
-      label: 'Pending Bills & Payments',
-      value: kpis.pendingBillsCount,
+      pill: `${kpis.avgPhysicalProgress}% Phys`,
+      pillGood: true,
       sub: `Outstanding ${formatINR(kpis.outstandingPayments)}`,
-      icon: TrendingUp,
-      glass: cardStyle,
-      iconCls: iconStyle,
-      subCls: subStyle,
-    },
-    {
-      label: 'Incomplete Checklists',
-      value: kpis.incompleteChecklistProjects,
-      sub: 'Sites with RED/PENDING items',
-      icon: AlertTriangle,
-      glass: cardStyle,
-      iconCls: iconStyle,
-      subCls: subStyle,
-    },
-    {
-      label: 'Delayed Projects',
-      value: kpis.delayedProjects,
-      sub: 'Requires PM intervention',
-      icon: AlertTriangle,
-      glass: cardStyle,
-      iconCls: iconStyle,
-      subCls: subStyle,
-    },
-    {
-      label: 'Attendance Today',
-      value: `${kpis.presentToday} / ${kpis.totalEmployees}`,
-      sub: `${kpis.markedToday} marked today`,
-      icon: Users,
-      glass: cardStyle,
-      iconCls: iconStyle,
-      subCls: subStyle,
+      icon: IndianRupee,
+      to: '/finance',
     },
   ];
 
-  const firstName = user?.fullName?.split(' ')[0] || 'Sir';
-  const todayFormatted = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-  const activeSlide = HERO_SLIDES[slideIdx];
+  // Top 7 sites as monthly/site execution bars matching the video's bar chart
+  const chartBars = data.siteStatuses.slice(0, 7).map((s) => ({
+    label: s.site_location.slice(0, 5),
+    fullLabel: `${s.work_order_number} · ${s.site_location}`,
+    pct: Math.max(12, Math.round(Number(s.physical_progress || 0))),
+    amount: formatINR(s.contract_amount),
+  }));
+
+  const safeBarIdx = Math.min(activeBarIdx, Math.max(0, chartBars.length - 1));
 
   return (
-    <div className="space-y-6">
-      {/* Unique Auto-Scrolling Personalized Greeting Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-white/85 backdrop-blur-xl border border-orange-300/65 shadow-lg shadow-orange-500/10 p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-        <div className="relative z-10 space-y-4 max-w-2xl">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-black text-neutral-950 tracking-tight">
-              {getGreeting()}, {firstName}! 👋
-            </h2>
-            <p key={slideIdx} className="text-xs sm:text-sm text-neutral-600 mt-1 font-medium animate-page-in">
-              {activeSlide.sub}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-neutral-200 text-xs font-semibold text-neutral-800 shadow-sm">
-              <Calendar className="w-3.5 h-3.5 text-orange-500" />
-              {todayFormatted}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-neutral-200 text-xs font-semibold text-neutral-800 shadow-sm">
-              <Briefcase className="w-3.5 h-3.5 text-orange-500" />
-              {kpis.totalProjects} Work Orders
-            </span>
-            <span
-              key={`tag-${slideIdx}`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-500 text-white text-xs font-bold shadow-sm animate-page-in"
-            >
-              <Building2 className="w-3.5 h-3.5" />
-              {activeSlide.tag}
-            </span>
-          </div>
-
-          {/* Carousel Controls & Auto-Progress Dots */}
-          <div className="flex items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => setSlideIdx((s) => (s - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
-              className="p-1.5 rounded-full bg-white border border-neutral-200 text-neutral-700 hover:border-orange-500 hover:text-orange-600 transition focus:outline-none"
-              aria-label="Previous slide"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <div className="flex items-center gap-1.5">
-              {HERO_SLIDES.map((s, idx) => (
-                <button
-                  key={s.tag}
-                  type="button"
-                  onClick={() => setSlideIdx(idx)}
-                  aria-label={`Slide ${idx + 1}`}
-                  className={`h-2 rounded-full transition-all duration-300 focus:outline-none ${
-                    idx === slideIdx ? 'w-6 bg-orange-500' : 'w-2 bg-neutral-300 hover:bg-neutral-400'
-                  }`}
-                />
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={() => setSlideIdx((s) => (s + 1) % HERO_SLIDES.length)}
-              className="p-1.5 rounded-full bg-white border border-neutral-200 text-neutral-700 hover:border-orange-500 hover:text-orange-600 transition focus:outline-none"
-              aria-label="Next slide"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Right Side: Dynamic Per-Slide Black & Orange Architectural Illustrations */}
-        <div className="hidden md:flex items-center gap-4 bg-neutral-950 text-white rounded-2xl p-4 border-b-4 border-orange-500 shadow-xl shrink-0">
-          <div key={`svg-${slideIdx}`} className="animate-page-in">
-            {slideIdx === 0 && (
-              /* Slide 0: Highways & Flyovers */
-              <svg width="190" height="104" viewBox="0 0 190 104" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 26H190M0 52H190M0 78H190M48 0V104M96 0V104M144 0V104" stroke="#FFFFFF" strokeOpacity="0.06" />
-                <path d="M8 72C52 38 138 38 182 72" stroke="#F97316" strokeWidth="4" strokeLinecap="round" />
-                <path d="M16 74C56 44 134 44 174 74" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="6 5" />
-                <rect x="44" y="56" width="10" height="34" rx="2" fill="#171717" stroke="#F97316" strokeWidth="1.5" />
-                <rect x="90" y="48" width="10" height="42" rx="2" fill="#171717" stroke="#F97316" strokeWidth="1.5" />
-                <rect x="136" y="56" width="10" height="34" rx="2" fill="#171717" stroke="#F97316" strokeWidth="1.5" />
-                <path d="M6 90H184" stroke="#F97316" strokeWidth="3" strokeLinecap="round" />
-                <circle cx="32" cy="36" r="3" fill="#F97316" />
-                <circle cx="158" cy="36" r="3" fill="#F97316" />
-              </svg>
-            )}
-            {slideIdx === 1 && (
-              /* Slide 1: Drainage & Stormwater */
-              <svg width="190" height="104" viewBox="0 0 190 104" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 26H190M0 52H190M0 78H190M48 0V104M96 0V104M144 0V104" stroke="#FFFFFF" strokeOpacity="0.06" />
-                <rect x="18" y="30" width="154" height="58" rx="6" fill="#171717" stroke="#F97316" strokeWidth="1.8" />
-                <circle cx="56" cy="59" r="18" fill="#0A0A0A" stroke="#F97316" strokeWidth="2.5" />
-                <circle cx="56" cy="59" r="10" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.5" />
-                <circle cx="134" cy="59" r="18" fill="#0A0A0A" stroke="#F97316" strokeWidth="2.5" />
-                <circle cx="134" cy="59" r="10" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.5" />
-                <path d="M26 22H164" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="2" strokeDasharray="5 5" />
-                <path d="M84 59H106" stroke="#F97316" strokeWidth="2.5" strokeLinecap="round" />
-              </svg>
-            )}
-            {slideIdx === 2 && (
-              /* Slide 2: Buildings & Civic Towers */
-              <svg width="190" height="104" viewBox="0 0 190 104" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 26H190M0 52H190M0 78H190M48 0V104M96 0V104M144 0V104" stroke="#FFFFFF" strokeOpacity="0.06" />
-                <rect x="22" y="42" width="38" height="48" rx="3" fill="#171717" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="1.5" />
-                <rect x="68" y="20" width="48" height="70" rx="3" fill="#171717" stroke="#F97316" strokeWidth="2" />
-                <rect x="78" y="32" width="10" height="10" rx="1.5" fill="#F97316" />
-                <rect x="96" y="32" width="10" height="10" rx="1.5" fill="#FFFFFF" fillOpacity="0.85" />
-                <rect x="78" y="50" width="10" height="10" rx="1.5" fill="#FFFFFF" fillOpacity="0.85" />
-                <rect x="96" y="50" width="10" height="10" rx="1.5" fill="#F97316" />
-                <path d="M138 90V12H178" stroke="#F97316" strokeWidth="2.5" strokeLinecap="round" />
-                <path d="M138 26L158 12" stroke="#FFFFFF" strokeOpacity="0.5" strokeWidth="1.5" />
-                <circle cx="176" cy="20" r="4" fill="#F97316" />
-                <path d="M8 90H182" stroke="#F97316" strokeWidth="3" strokeLinecap="round" />
-              </svg>
-            )}
-            {slideIdx === 3 && (
-              /* Slide 3: Smart City & Bridges */
-              <svg width="190" height="104" viewBox="0 0 190 104" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M0 26H190M0 52H190M0 78H190M48 0V104M96 0V104M144 0V104" stroke="#FFFFFF" strokeOpacity="0.06" />
-                <path d="M62 88L72 16L82 88" stroke="#F97316" strokeWidth="2.5" strokeLinejoin="round" />
-                <path d="M72 20L18 82M72 20L36 82M72 20L108 82M72 20L128 82" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="1.2" />
-                <rect x="132" y="34" width="38" height="54" rx="3" fill="#171717" stroke="#F97316" strokeWidth="1.5" />
-                <rect x="140" y="44" width="8" height="8" rx="1.5" fill="#F97316" />
-                <rect x="154" y="44" width="8" height="8" rx="1.5" fill="#FFFFFF" fillOpacity="0.85" />
-                <rect x="140" y="58" width="8" height="8" rx="1.5" fill="#FFFFFF" fillOpacity="0.85" />
-                <rect x="154" y="58" width="8" height="8" rx="1.5" fill="#F97316" />
-                <path d="M6 88H184" stroke="#F97316" strokeWidth="3.5" strokeLinecap="round" />
-                <path d="M14 94H176" stroke="#FFFFFF" strokeOpacity="0.25" strokeWidth="1.5" strokeDasharray="6 6" />
-              </svg>
-            )}
-          </div>
-          <div className="pr-2 border-l border-white/15 pl-4 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-orange-400">
-              <span className="w-2 h-2 rounded-full bg-orange-500 animate-ping" />
-              Live Operations
-            </div>
-            <div className="text-lg font-black text-white">{formatINR(kpis.totalContractValue)}</div>
-            <div className="text-[11px] text-neutral-400 font-medium">
-              Avg Phys <span className="text-white font-bold">{kpis.avgPhysicalProgress}%</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Light Colorful Frosted-Glass KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {cards.map((c, idx) => {
+    <div className="space-y-4">
+      {/* Row 1: 3 Large Minimalist KPI Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {topCards.map((c) => {
           const Icon = c.icon;
           return (
-            <div
+            <Link
               key={c.label}
-              style={{ animationDelay: `${idx * 65}ms` }}
-              className={`group rounded-2xl p-4 border backdrop-blur-xl shadow-lg animate-card-in ${c.glass}`}
+              to={c.to}
+              className="scandi-card p-5 hover:border-[#141a16]/25 transition flex flex-col justify-between"
             >
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className={`text-sm font-extrabold tracking-tight ${c.subCls}`}>{c.label}</div>
-                  <div className="text-3xl font-black mt-1.5">{c.value}</div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-full bg-[#f4f3ef] flex items-center justify-center text-[#141a16]">
+                    <Icon className="w-4 h-4" />
+                  </div>
+                  <span className="text-sm font-semibold text-[#141a16]">{c.label}</span>
                 </div>
-                <div className={`p-3 rounded-full shadow-md ${c.iconCls}`}>
-                  <Icon className="w-5 h-5 transition-transform duration-700 ease-in-out group-hover:rotate-[360deg]" />
-                </div>
+                <MoreHorizontal className="w-4 h-4 text-[#9c9b96]" />
               </div>
-              <div className={`text-xs mt-2.5 font-semibold ${c.subCls}`}>{c.sub}</div>
-            </div>
+
+              <div className="flex flex-wrap items-baseline gap-2.5 mt-4">
+                <span className="text-3xl font-bold tracking-tight text-[#141a16]">{c.value}</span>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-[11px] font-bold">
+                  <TrendingUp className="w-3 h-3" />
+                  {c.pill}
+                </span>
+                <span className="text-xs text-[#71716d]">{c.sub}</span>
+              </div>
+            </Link>
           );
         })}
       </div>
 
-      {/* Site-wise Project Status & Pending Activities */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 glass-white rounded-2xl overflow-hidden">
-          <div className="px-5 py-4 bg-white/40 border-b border-white/60 flex items-center justify-between">
-            <h3 className="font-bold text-sm text-neutral-950">Site-wise Project Status & Checklist Health</h3>
-            <Link to="/projects" className="text-xs font-bold text-orange-600 hover:underline">
-              View All Sites →
+      {/* Row 2: Execution Bar Chart (7 cols) + Portfolio Breakdown (5 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-7 scandi-card p-5 flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-2 mb-4">
+            <div>
+              <h3 className="text-base font-bold text-[#141a16]">Site Execution Progress</h3>
+              <p className="text-xs text-[#71716d] mt-0.5">
+                {formatINR(kpis.totalContractValue)} total contract · Avg {kpis.avgPhysicalProgress}% physical
+              </p>
+            </div>
+            <Link
+              to="/projects"
+              className="px-3 py-1.5 rounded-full bg-[#f4f3ef] text-xs font-semibold text-[#141a16] hover:bg-[#e7e6e1] transition"
+            >
+              All Sites
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-7 gap-3 items-end h-44 pt-8 px-2">
+            {chartBars.map((b, idx) => {
+              const isSelected = idx === safeBarIdx;
+              return (
+                <button
+                  key={b.fullLabel}
+                  type="button"
+                  onClick={() => setActiveBarIdx(idx)}
+                  className="flex flex-col items-center h-full justify-end group relative focus:outline-none"
+                >
+                  {isSelected && (
+                    <div className="absolute -top-7 whitespace-nowrap bg-[#141a16] text-white text-[10px] font-semibold px-2.5 py-1 rounded-xl shadow-md z-10">
+                      {b.pct}% · {b.amount}
+                    </div>
+                  )}
+                  <div
+                    className={`w-full max-w-[44px] rounded-xl transition-all duration-300 ${
+                      isSelected ? 'bg-[#141a16]' : 'bg-[#eae9e4] group-hover:bg-[#d6d4cc]'
+                    }`}
+                    style={{ height: `${b.pct}%` }}
+                  />
+                  <span
+                    className={`mt-2 text-[11px] font-semibold ${
+                      isSelected ? 'text-[#141a16]' : 'text-[#71716d]'
+                    }`}
+                  >
+                    {b.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right Card: Portfolio & Cost Breakdown (Semi-Gauge + Legend) */}
+        <div className="lg:col-span-5 scandi-card p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-[#141a16]">Portfolio Breakdown</h3>
+            <Link to="/finance" className="text-xs font-semibold text-[#71716d] hover:text-[#141a16]">
+              See Detail
+            </Link>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 my-4">
+            {/* Semi-Circle Arc Gauge */}
+            <div className="relative w-40 h-24 flex items-end justify-center shrink-0">
+              <svg viewBox="0 0 160 88" className="w-40 h-24">
+                <path
+                  d="M16 80 A64 64 0 0 1 144 80"
+                  fill="none"
+                  stroke="#eae9e4"
+                  strokeWidth="16"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M16 80 A64 64 0 0 1 144 80"
+                  fill="none"
+                  stroke="#1a4d3e"
+                  strokeWidth="16"
+                  strokeLinecap="round"
+                  strokeDasharray="201"
+                  strokeDashoffset={201 - (201 * Math.min(100, kpis.avgPhysicalProgress)) / 100}
+                />
+              </svg>
+              <div className="absolute bottom-1 text-center">
+                <div className="text-xl font-bold text-[#141a16]">{kpis.avgPhysicalProgress}%</div>
+                <div className="text-[10px] text-[#71716d] font-medium">Physical Avg</div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5 flex-1 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#52524e]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#1a4d3e]" />
+                  Financial Billed
+                </span>
+                <span className="font-bold text-[#141a16]">{kpis.avgFinancialProgress}%</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#52524e]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#d97706]" />
+                  Pending EMD
+                </span>
+                <span className="font-bold text-[#141a16]">{formatINR(kpis.pendingEmdAmount)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-[#52524e]">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#141a16]" />
+                  Attendance
+                </span>
+                <span className="font-bold text-[#141a16]">
+                  {kpis.presentToday}/{kpis.totalEmployees}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#f0efe9] flex items-center justify-between text-xs text-[#71716d]">
+            <span>Pending Bills: <strong className="text-[#141a16]">{kpis.pendingBillsCount}</strong></span>
+            <span>Outstanding: <strong className="text-[#141a16]">{formatINR(kpis.outstandingPayments)}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 3: Site-wise Project Status & Pending Checklists */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div className="xl:col-span-7 scandi-card p-5 overflow-hidden">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-base font-bold text-[#141a16]">Site-wise Project Status</h3>
+            <Link to="/projects" className="text-xs font-semibold text-[#71716d] hover:text-[#141a16]">
+              See All
             </Link>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-neutral-950 text-white uppercase">
+              <thead className="text-[#71716d] border-b border-[#f0efe9]">
                 <tr>
-                  <th className="px-4 py-3">Work Order / Site</th>
-                  <th className="px-4 py-3">Contract</th>
-                  <th className="px-4 py-3">Physical vs Financial</th>
-                  <th className="px-4 py-3">Checklist</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="py-2.5 pr-3 font-medium">Site / Work Order</th>
+                  <th className="py-2.5 px-3 font-medium">Contract</th>
+                  <th className="py-2.5 px-3 font-medium">Progress</th>
+                  <th className="py-2.5 pl-3 font-medium">Checklist</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-neutral-100">
-                {data.siteStatuses.map((s) => (
-                  <tr key={s.id} className="hover:bg-orange-50/50 transition">
-                    <td className="px-4 py-3">
-                      <Link to={`/projects/${s.id}`} className="font-bold text-neutral-950 hover:text-orange-600">
+              <tbody className="divide-y divide-[#f4f3ef]">
+                {data.siteStatuses.slice(0, 6).map((s) => (
+                  <tr key={s.id} className="hover:bg-[#faf9f6] transition">
+                    <td className="py-3 pr-3">
+                      <Link to={`/projects/${s.id}`} className="font-bold text-[#141a16] hover:text-[#1a4d3e]">
                         {s.work_order_number} · {s.site_location}
                       </Link>
-                      <div className="text-[11px] text-neutral-500 truncate max-w-[230px]">{s.name}</div>
+                      <div className="text-[11px] text-[#71716d] truncate max-w-[220px]">{s.name}</div>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-neutral-900">{formatINR(s.contract_amount)}</td>
-                    <td className="px-4 py-3 min-w-[150px]">
-                      <div className="flex justify-between text-[11px] mb-1 font-semibold">
-                        <span className="text-orange-600">Phys {s.physical_progress}%</span>
-                        <span className="text-neutral-700">Fin {s.financial_progress}%</span>
-                      </div>
-                      <div className="h-2 bg-neutral-100 rounded-full overflow-hidden">
+                    <td className="py-3 px-3 font-semibold text-[#141a16]">{formatINR(s.contract_amount)}</td>
+                    <td className="py-3 px-3 min-w-[120px]">
+                      <div className="text-[11px] font-semibold text-[#141a16] mb-1">{s.physical_progress}%</div>
+                      <div className="h-1.5 bg-[#eae9e4] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-orange-500 rounded-full"
+                          className="h-full bg-[#1a4d3e] rounded-full"
                           style={{ width: `${s.physical_progress}%` }}
                         />
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="py-3 pl-3">
                       <div className="flex items-center gap-1.5">
                         <StatusBadge value={s.checklist_health} />
-                        <span className="text-[11px] text-neutral-600 font-semibold">
+                        <span className="text-[11px] text-[#71716d]">
                           {s.completed_required_count}/{s.required_checklist_count}
                         </span>
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge value={s.status} />
                     </td>
                   </tr>
                 ))}
@@ -436,56 +331,50 @@ export function DashboardPage() {
           </div>
         </div>
 
-        {/* Right Column */}
-        <div className="space-y-6">
-          <div className="glass-white rounded-2xl p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <span className="p-1.5 rounded-lg bg-orange-500 text-white">
-                <CheckCircle2 className="w-4 h-4" />
-              </span>
-              <h3 className="font-bold text-sm text-neutral-950">Pending Required Checklists</h3>
-            </div>
-            <div className="space-y-2.5">
-              {data.pendingChecklists.length === 0 ? (
-                <p className="text-xs text-emerald-600 font-medium">All required checklists are GREEN!</p>
-              ) : (
-                data.pendingChecklists.map((pc) => (
-                  <Link
-                    key={pc.id}
-                    to={`/projects/${pc.project_id}`}
-                    className="block p-2.5 rounded-xl bg-orange-500/10 backdrop-blur-sm border border-orange-500/25 hover:border-orange-500 transition"
-                  >
-                    <div className="text-xs font-bold text-neutral-950">{pc.title}</div>
-                    <div className="text-[11px] text-neutral-600 mt-0.5">
-                      {pc.work_order_number} · {pc.assignee_name || 'Unassigned'}
-                    </div>
-                  </Link>
-                ))
-              )}
-            </div>
+        <div className="xl:col-span-5 scandi-card p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-bold text-[#141a16]">Pending Checklists &amp; Bids</h3>
+            <Link to="/tenders" className="text-xs font-semibold text-[#71716d] hover:text-[#141a16]">
+              See All
+            </Link>
           </div>
-
-          <div className="glass-white rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold text-sm text-neutral-950">Upcoming Tender Deadlines</h3>
-              <Link to="/tenders" className="text-xs font-bold text-orange-600 hover:underline">
-                All
-              </Link>
-            </div>
-            <div className="space-y-2.5">
-              {data.upcomingTenders.map((t) => (
-                <div key={t.id} className="p-2.5 rounded-xl bg-white/50 backdrop-blur-sm border border-white/70">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-neutral-950">{t.tender_number}</span>
-                    <StatusBadge value={t.emd_status} />
-                  </div>
-                  <div className="text-[11px] text-neutral-700 truncate mt-0.5">{t.title}</div>
-                  <div className="text-[11px] text-orange-600 font-bold mt-1">
-                    Due {formatDate(t.submission_deadline)}
+          <div className="space-y-2.5">
+            {data.pendingChecklists.slice(0, 4).map((pc) => (
+              <Link
+                key={pc.id}
+                to={`/projects/${pc.project_id}`}
+                className="flex items-start gap-3 p-3 rounded-2xl bg-[#f4f3ef]/70 hover:bg-[#eae9e4]/70 transition"
+              >
+                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#dc2626] shrink-0">
+                  <AlertCircle className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-[#141a16] truncate">{pc.title}</div>
+                  <div className="text-[11px] text-[#71716d] mt-0.5">
+                    {pc.work_order_number} · {pc.assignee_name || 'Unassigned'}
                   </div>
                 </div>
-              ))}
-            </div>
+              </Link>
+            ))}
+            {data.upcomingTenders.slice(0, 2).map((t) => (
+              <Link
+                key={t.id}
+                to="/tenders"
+                className="flex items-start gap-3 p-3 rounded-2xl bg-[#f4f3ef]/70 hover:bg-[#eae9e4]/70 transition"
+              >
+                <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#1a4d3e] shrink-0">
+                  <Clock className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-[#141a16] truncate">
+                    {t.tender_number} · {t.title}
+                  </div>
+                  <div className="text-[11px] text-[#71716d] mt-0.5">
+                    Due {formatDate(t.submission_deadline)} · EMD {t.emd_status}
+                  </div>
+                </div>
+              </Link>
+            ))}
           </div>
         </div>
       </div>
