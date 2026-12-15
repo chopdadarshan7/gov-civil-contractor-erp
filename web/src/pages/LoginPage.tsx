@@ -1,7 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, HardHat, Lock, Mail } from 'lucide-react';
+import { BookOpen, Eye, EyeOff, HardHat, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { SpotlightTour, TourStep } from '../components/SpotlightTour';
+
+const LOGIN_TOUR_STEPS: TourStep[] = [
+  {
+    selector: '[data-tour="login-roles"]',
+    badge: 'Start Here',
+    title: '1. Select Your Role',
+    description:
+      'Pick Super Admin, Tender Mgr, Accountant, Project Mgr, or Site Staff. Access and demo email auto-fill.',
+  },
+  {
+    selector: '[data-tour="login-role-steps"]',
+    badge: 'Workflow Preview',
+    title: '2. See Which Page Comes First',
+    description:
+      'As soon as you select a role, this card shows your starting page and exact step-by-step workflow.',
+  },
+  {
+    selector: '[data-tour="login-creds"]',
+    badge: 'Credentials',
+    title: '3. Verify Email & Password',
+    description:
+      'Use the pre-filled role credentials or enter your own email and password.',
+  },
+  {
+    selector: '[data-tour="login-submit"]',
+    badge: 'Launch ERP',
+    title: '4. Sign In',
+    description:
+      'Click Sign In to enter the ERP. Inside, you can step through each module with the Guide button.',
+  },
+];
 
 const ROLE_OPTIONS = [
   {
@@ -9,30 +41,35 @@ const ROLE_OPTIONS = [
     label: 'Super Admin',
     email: 'owner@civilerp.gov.in',
     summary: 'Full visibility across all 24 tenders, 12 sites, finance & audit logs.',
+    steps: ['1. Dashboard overview', '2. Track Tenders & Projects', '3. View Attendance & Finance'],
   },
   {
     role: 'TENDER_MANAGER',
     label: 'Tender Mgr',
     email: 'tender@civilerp.gov.in',
     summary: 'Tender registration, quotations, EMD tracking & work order awards.',
+    steps: ['1. Register Tender & EMD', '2. Update Bid status', '3. Award WO to create Project'],
   },
   {
     role: 'ACCOUNTANT',
     label: 'Accountant',
     email: 'accounts@civilerp.gov.in',
     summary: 'RA/Final bills, client payments, expenses, EMD refunds & exports.',
+    steps: ['1. Finance & Billing', '2. Generate Bills & Receipts', '3. Audit & CSV/PDF Reports'],
   },
   {
     role: 'PROJECT_MANAGER',
     label: 'Project Mgr',
     email: 'pm.west@civilerp.gov.in',
     summary: 'Assigned sites, GREEN/RED checklists, daily updates & monthly targets.',
+    steps: ['1. Open Assigned Projects', '2. Complete Checklist (GREEN)', '3. Track Target vs Actual'],
   },
   {
     role: 'SITE_STAFF',
     label: 'Site Staff',
     email: 'site.pune@civilerp.gov.in',
     summary: 'Site daily work updates and daily employee attendance muster.',
+    steps: ['1. Open Site Attendance', '2. Mark Present/Half/Leave', '3. Submit to notify Admin'],
   },
 ];
 
@@ -45,6 +82,19 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
+
+  useEffect(() => {
+    if (localStorage.getItem('civil_erp_login_tour_seen') !== '1') {
+      const t = setTimeout(() => setShowGuide(true), 250);
+      return () => clearTimeout(t);
+    }
+  }, []);
+
+  function closeGuide() {
+    localStorage.setItem('civil_erp_login_tour_seen', '1');
+    setShowGuide(false);
+  }
 
   const activeRole = ROLE_OPTIONS.find((r) => r.role === selectedRole) || ROLE_OPTIONS[0];
 
@@ -105,9 +155,18 @@ export function LoginPage() {
       {/* Right Half: Clean Minimalist White Sign-In Panel */}
       <div className="flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-[#f4f3ef]">
         <div className="w-full max-w-xl bg-white rounded-3xl p-8 sm:p-10 border border-[#e7e6e1] shadow-[0_8px_30px_rgba(20,26,22,0.06)] space-y-6">
-          <div>
-            <h2 className="text-3xl font-extrabold text-[#141a16] tracking-tight">Sign in</h2>
-            <p className="text-sm text-[#71716d] mt-1">Login with your role credentials.</p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-3xl font-extrabold text-[#141a16] tracking-tight">Sign in</h2>
+              <p className="text-sm text-[#71716d] mt-1">Login with your role credentials.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowGuide(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#f4f3ef] hover:bg-[#1a4d3e] text-[#141a16] hover:text-white border border-[#e7e6e1] text-xs font-bold transition shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5" /> Guide
+            </button>
           </div>
 
           {error && (
@@ -117,7 +176,7 @@ export function LoginPage() {
           )}
 
           {/* Segmented Role Selector Grid */}
-          <div className="bg-[#f4f3ef] rounded-2xl p-1.5 grid grid-cols-3 gap-1">
+          <div data-tour="login-roles" className="bg-[#f4f3ef] rounded-2xl p-1.5 grid grid-cols-3 gap-1">
             {ROLE_OPTIONS.map((r) => {
               const active = selectedRole === r.role;
               return (
@@ -138,6 +197,7 @@ export function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div data-tour="login-creds" className="space-y-4 rounded-2xl">
             <div>
               <label className="block text-xs font-bold text-[#141a16] mb-1.5">Email</label>
               <div className="relative">
@@ -172,8 +232,10 @@ export function LoginPage() {
                 </button>
               </div>
             </div>
+            </div>
 
             <button
+              data-tour="login-submit"
               type="submit"
               disabled={busy}
               className="w-full py-3.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-sm font-bold transition shadow-sm disabled:opacity-50"
@@ -182,18 +244,41 @@ export function LoginPage() {
             </button>
           </form>
 
-          {/* Role Summary Box */}
-          <div className="rounded-2xl bg-[#f4f3ef] border border-[#e7e6e1] p-4 text-xs space-y-1">
-            <div className="font-bold text-[#141a16]">
-              Selected Role ({activeRole.label})
+          {/* Role Summary & First Steps Box */}
+          <div data-tour="login-role-steps" className="rounded-2xl bg-[#f4f3ef] border border-[#e7e6e1] p-4 text-xs space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-bold text-[#141a16]">
+                Selected Role ({activeRole.label})
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowGuide(true)}
+                className="text-[11px] font-bold text-[#1a4d3e] hover:underline shrink-0"
+              >
+                Full Flow →
+              </button>
             </div>
             <div className="text-[#52524e]">
               Email: <span className="font-bold text-[#141a16]">{activeRole.email}</span>
             </div>
-            <div className="text-[#71716d] pt-0.5">{activeRole.summary}</div>
+            <div className="text-[#71716d]">{activeRole.summary}</div>
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {activeRole.steps.map((st) => (
+                <span
+                  key={st}
+                  className="px-2.5 py-1 rounded-full bg-white border border-[#e7e6e1] text-[10px] font-semibold text-[#141a16]"
+                >
+                  {st}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </div>
+
+      {showGuide && (
+        <SpotlightTour steps={LOGIN_TOUR_STEPS} onClose={closeGuide} />
+      )}
     </div>
   );
 }

@@ -14,9 +14,76 @@ import {
   Search,
   RefreshCw,
   HardHat,
+  BookOpen,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, UserRole } from '../lib/api';
+import { SpotlightTour, TourStep } from './SpotlightTour';
+
+const APP_TOUR_STEPS: TourStep[] = [
+  {
+    selector: '[data-tour="nav-/tenders"]',
+    route: '/tenders',
+    badge: 'Step 1 · Tenders',
+    title: 'Tenders & EMD (Comes First)',
+    description:
+      'Start here when a new government bid arrives. Track quotation, EMD, bid status, and click Award WO when won to create a project.',
+  },
+  {
+    selector: '[data-tour="nav-/projects"]',
+    route: '/projects',
+    badge: 'Step 2 · Execution',
+    title: 'Projects & Compliance Checklists',
+    description:
+      'Manage all 12+ sites. Open any project to complete its 13-point checklist (GREEN when all required items are done) and track Target vs Actual.',
+  },
+  {
+    selector: '[data-tour="nav-/attendance"]',
+    route: '/attendance',
+    badge: 'Step 3 · Muster Roll',
+    title: 'Site Attendance',
+    description:
+      'Site Staff marks Present/Half/Absent/Leave and clicks Submit Attendance. Admin sees status read-only with an Attendance Arrived alert.',
+  },
+  {
+    selector: '[data-tour="nav-/finance"]',
+    route: '/finance',
+    badge: 'Step 4 · Billing',
+    title: 'Finance & Billing',
+    description:
+      'Generate RA/Final bills, log client payments, expenses, EMD refunds, and export CSV or PDF reports.',
+  },
+  {
+    selector: '[data-tour="nav-/"]',
+    route: '/',
+    badge: 'Step 5 · Overview',
+    title: 'Main Dashboard',
+    description:
+      'See company-wide KPIs, execution bar chart, RED/GREEN checklist status, delayed sites, and live Attendance Arrived status.',
+  },
+  {
+    selector: '[data-tour="nav-/audit"]',
+    route: '/audit',
+    badge: 'Step 6 · Audit',
+    title: 'Audit & Operational Alerts',
+    description:
+      'Inspect every system action, user login, bill update, and attendance submission in chronological order.',
+  },
+  {
+    selector: '[data-tour="global-search"]',
+    badge: 'Quick Search',
+    title: 'Search Anything',
+    description:
+      'Search across projects, employees, tenders, bills, or jump directly to any page from anywhere.',
+  },
+  {
+    selector: '[data-tour="notifications"]',
+    badge: 'Live Alerts',
+    title: 'Reminders & Attendance Alerts',
+    description:
+      'Check pending EMD refunds, expiring compliance items, and Attendance Arrived alerts here.',
+  },
+];
 
 interface NavItem {
   to: string;
@@ -86,6 +153,19 @@ export function Layout() {
     () => sessionStorage.getItem('civil_erp_just_logged_in') === '1'
   );
   const [notifOpen, setNotifOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  useEffect(() => {
+    if (isRevealing) return;
+    if (localStorage.getItem('civil_erp_guide_seen') !== '1') {
+      setGuideOpen(true);
+    }
+  }, [isRevealing]);
+
+  function closeGuide() {
+    localStorage.setItem('civil_erp_guide_seen', '1');
+    setGuideOpen(false);
+  }
 
   useEffect(() => {
     if (!isRevealing) return;
@@ -291,6 +371,7 @@ export function Layout() {
                       key={item.to}
                       to={item.to}
                       end={item.to === '/'}
+                      data-tour={`nav-${item.to}`}
                       className={({ isActive }) =>
                         `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition focus:outline-none ${
                           isActive
@@ -351,6 +432,7 @@ export function Layout() {
                     key={item.to}
                     to={item.to}
                     end={item.to === '/'}
+                    data-tour={`nav-${item.to}`}
                     className={({ isActive }) =>
                       `group relative w-10 h-10 rounded-full flex items-center justify-center transition focus:outline-none ${
                         isActive
@@ -468,6 +550,7 @@ export function Layout() {
           <div className="flex items-center gap-2.5 relative">
             <div className="relative flex-1 md:w-80">
               <form
+                data-tour="global-search"
                 onSubmit={handleGlobalSearch}
                 className="flex items-center bg-white rounded-full border border-[#e7e6e1] pl-4 pr-1.5 py-1.5 shadow-[0_2px_8px_rgba(20,26,22,0.03)] w-full"
               >
@@ -529,6 +612,17 @@ export function Layout() {
             </div>
 
             <button
+              data-tour="guide-btn"
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              title="Step-by-step Guide"
+              className="h-10 px-3.5 rounded-full bg-white border border-[#e7e6e1] flex items-center justify-center gap-1.5 text-[#141a16] hover:border-[#141a16] text-xs font-bold transition shadow-[0_2px_8px_rgba(20,26,22,0.03)] shrink-0"
+            >
+              <BookOpen className="w-4 h-4 text-[#1a4d3e]" />
+              <span className="hidden sm:inline">Guide</span>
+            </button>
+
+            <button
               type="button"
               onClick={() => window.location.reload()}
               title="Refresh"
@@ -538,6 +632,7 @@ export function Layout() {
             </button>
 
             <button
+              data-tour="notifications"
               type="button"
               onClick={() => setNotifOpen((o) => !o)}
               className="relative w-10 h-10 rounded-full bg-white border border-[#e7e6e1] flex items-center justify-center text-[#141a16] hover:border-[#141a16] transition shadow-[0_2px_8px_rgba(20,26,22,0.03)] shrink-0"
@@ -585,6 +680,14 @@ export function Layout() {
         </main>
       </div>
       </div>
+
+      {guideOpen && (
+        <SpotlightTour
+          steps={APP_TOUR_STEPS}
+          onClose={closeGuide}
+          onNavigate={(to) => navigate(to)}
+        />
+      )}
     </div>
   );
 }
