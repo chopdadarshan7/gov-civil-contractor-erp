@@ -13,6 +13,7 @@ import {
   X,
   Search,
   RefreshCw,
+  HardHat,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, UserRole } from '../lib/api';
@@ -235,18 +236,11 @@ export function Layout() {
         background: 'radial-gradient(circle at 48% 48%, #283b32 0%, #141a16 70%)',
       }}
     >
-      {/* Forest Green Starburst Backdrop visible while radial clip-path expands */}
+      {/* Forest Green Civil Construction Backdrop visible while radial clip-path expands */}
       {isRevealing && (
         <div className="pointer-events-none fixed inset-0 z-0 flex items-start justify-start p-5">
           <div className="w-11 h-11 flex items-center justify-center animate-[spin_4s_linear_infinite]">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 1V23M1 12H23M4.2 4.2L19.8 19.8M19.8 4.2L4.2 19.8"
-                stroke="#bbf7d0"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              />
-            </svg>
+            <HardHat className="w-7 h-7 text-[#bbf7d0]" />
           </div>
         </div>
       )}
@@ -268,15 +262,7 @@ export function Layout() {
                   title="Collapse drawer"
                   className="flex items-center gap-2.5 text-[#1a4d3e] focus:outline-none"
                 >
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="shrink-0">
-                    <path
-                      d="M12 2V22M2 12H22M4.93 4.93L19.07 19.07M19.07 4.93L4.93 19.07"
-                      stroke="#1a4d3e"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="12" cy="12" r="3" fill="#f4f3ef" stroke="#1a4d3e" strokeWidth="2" />
-                  </svg>
+                  <HardHat className="w-5 h-5 shrink-0 text-[#1a4d3e]" />
                   <span className="text-sm font-extrabold text-[#141a16]">Civil ERP</span>
                 </button>
                 <button
@@ -337,20 +323,12 @@ export function Layout() {
           </div>
         ) : (
           <>
-            {/* Top Starburst (Click to Open Drawer) */}
+            {/* Top Civil Construction Icon (Click to Open Drawer) */}
             <button
               onClick={() => setSidebarExpanded(true)}
               className="group relative w-11 h-11 rounded-2xl bg-white border border-[#e7e6e1] shadow-sm flex items-center justify-center text-[#1a4d3e] hover:scale-105 transition focus:outline-none"
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="shrink-0">
-                <path
-                  d="M12 2V22M2 12H22M4.93 4.93L19.07 19.07M19.07 4.93L4.93 19.07"
-                  stroke="#1a4d3e"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
-                <circle cx="12" cy="12" r="3" fill="#f4f3ef" stroke="#1a4d3e" strokeWidth="2" />
-              </svg>
+              <HardHat className="w-5 h-5 shrink-0 text-[#1a4d3e]" />
               <span className="pointer-events-none opacity-0 group-hover:opacity-100 translate-x-1 group-hover:translate-x-0 transition-all duration-150 absolute left-14 z-50 whitespace-nowrap px-3 py-1.5 rounded-full bg-[#141a16] text-white text-xs font-semibold shadow-lg">
                 Open Drawer
               </span>
