@@ -172,32 +172,37 @@ export function ProjectDetailPage() {
   const isGreen = project.checklist_health === 'GREEN';
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <Link to="/projects" className="p-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50">
-          <ArrowLeft className="w-4 h-4 text-slate-600" />
+    <div className="h-full flex flex-col gap-3">
+      {/* Pinned Top Project Header */}
+      <div className="shrink-0 flex items-center gap-3 scandi-card p-3.5">
+        <Link to="/projects" className="w-9 h-9 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] flex items-center justify-center shrink-0">
+          <ArrowLeft className="w-4 h-4 text-[#141a16]" />
         </Link>
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-bold text-brand-600">{project.work_order_number}</span>
+            <span className="text-xs font-bold text-[#1a4d3e]">{project.work_order_number}</span>
             <StatusBadge value={project.status} />
             <StatusBadge value={project.checklist_health} />
           </div>
-          <h2 className="text-lg font-bold text-slate-900 truncate">{project.name}</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-base font-bold text-[#141a16] truncate">{project.name}</h2>
+          <p className="text-xs text-[#71716d] truncate">
             {project.client_department} · {project.site_location} · PM: {project.project_manager_name || 'Unassigned'}
           </p>
         </div>
+        <div className="text-right text-xs font-bold shrink-0 hidden sm:block">
+          <div className="text-[#141a16]">Contract: {formatINR(project.contract_amount)}</div>
+          <div className="text-[#71716d]">Phys {project.physical_progress}% · Fin {project.financial_progress}%</div>
+        </div>
       </div>
 
-      {/* Checklist Compliance Banner */}
+      {/* Pinned Checklist Compliance Banner */}
       <div
-        className={`p-4 rounded-xl border flex items-center justify-between gap-3 ${
-          isGreen ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-red-50 border-red-200 text-red-900'
+        className={`shrink-0 p-3.5 rounded-3xl border flex items-center justify-between gap-3 ${
+          isGreen ? 'bg-[#e8f5ee] border-[#bbf7d0] text-[#1a4d3e]' : 'bg-[#fee2e2] border-[#fecaca] text-[#991b1b]'
         }`}
       >
         <div className="flex items-center gap-3">
-          {isGreen ? <CheckCircle2 className="w-5 h-5 text-emerald-600" /> : <AlertCircle className="w-5 h-5 text-red-600" />}
+          {isGreen ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertCircle className="w-5 h-5 shrink-0" />}
           <div>
             <div className="text-xs font-bold uppercase tracking-wide">
               Project Checklist Status: {project.checklist_health}
@@ -209,14 +214,10 @@ export function ProjectDetailPage() {
             </div>
           </div>
         </div>
-        <div className="text-right text-xs font-bold shrink-0">
-          <div>Contract: {formatINR(project.contract_amount)}</div>
-          <div>Phys {project.physical_progress}% · Fin {project.financial_progress}%</div>
-        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+      {/* Pinned Tabs */}
+      <div className="shrink-0 flex flex-wrap gap-2 pb-1">
         {[
           { key: 'checklist', label: `Checklist (${data.checklists.length})` },
           { key: 'daily', label: `Daily Updates (${data.dailyUpdates.length})` },
@@ -227,8 +228,8 @@ export function ProjectDetailPage() {
           <button
             key={t.key}
             onClick={() => setTab(t.key as typeof tab)}
-            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition ${
-              tab === t.key ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            className={`px-4 py-2 rounded-full text-xs font-semibold transition ${
+              tab === t.key ? 'bg-[#141a16] text-white' : 'bg-white border border-[#e7e6e1] text-[#52524e] hover:text-[#141a16]'
             }`}
           >
             {t.label}
@@ -236,23 +237,24 @@ export function ProjectDetailPage() {
         ))}
       </div>
 
-      {/* Tab Content */}
+      {/* Scrollable Tab Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-2">
       {tab === 'checklist' && (
-        <div className="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
+        <div className="scandi-card divide-y divide-[#f4f3ef]">
           {data.checklists.map((item) => (
-            <div key={item.id} className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50">
+            <div key={item.id} className="p-4 flex items-center justify-between gap-4 hover:bg-[#faf9f6]">
               <label className="flex items-start gap-3 cursor-pointer flex-1">
                 <input
                   type="checkbox"
                   checked={item.status === 'COMPLETED'}
                   onChange={() => toggleChecklist(item.id, item.status)}
-                  className="mt-1 h-4 w-4 accent-brand-500 rounded"
+                  className="mt-1 h-4 w-4 accent-[#1a4d3e] rounded"
                 />
                 <div>
-                  <div className={`text-sm font-semibold ${item.status === 'COMPLETED' ? 'line-through text-slate-400' : 'text-slate-800'}`}>
+                  <div className={`text-sm font-semibold ${item.status === 'COMPLETED' ? 'line-through text-[#9c9b96]' : 'text-[#141a16]'}`}>
                     {item.title}
                   </div>
-                  <div className="text-xs text-slate-500 mt-0.5">
+                  <div className="text-xs text-[#71716d] mt-0.5">
                     {item.category} · {item.is_required ? 'Required' : 'Optional'} · Assigned: {item.assignee_name || 'Unassigned'}
                   </div>
                 </div>
@@ -476,6 +478,7 @@ export function ProjectDetailPage() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

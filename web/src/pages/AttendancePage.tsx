@@ -185,7 +185,7 @@ export function AttendancePage() {
   });
 
   return (
-    <div className="h-[calc(100vh-7.5rem)] flex flex-col gap-3">
+    <div className="h-full flex flex-col gap-3">
       {error && <div className="shrink-0 p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
 
       {/* Search, Site Filter, Date & Actions Bar */}

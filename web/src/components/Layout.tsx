@@ -251,7 +251,7 @@ export function Layout() {
         </div>
       )}
 
-      <div className={`min-h-screen flex bg-[#f4f3ef] text-[#141a16] relative z-10 ${isRevealing ? 'animate-app-reveal' : ''}`}>
+      <div className={`min-h-screen lg:h-screen lg:overflow-hidden flex bg-[#f4f3ef] text-[#141a16] relative z-10 ${isRevealing ? 'animate-app-reveal' : ''}`}>
       {/* Slim Floating Icon Rail / Expandable Drawer (Desktop) */}
       <aside
         className={`hidden lg:flex flex-col sticky top-0 h-screen shrink-0 z-30 transition-all duration-200 ${
@@ -460,9 +460,9 @@ export function Layout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 pr-3 sm:pr-5 pl-3 lg:pl-1 pb-4">
-        {/* Top Clean Header (Sticky so it never clips halfway) */}
-        <header className="sticky top-0 z-20 bg-[#f4f3ef]/95 backdrop-blur-sm pt-4 pb-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 px-1">
+      <div className="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden pr-3 sm:pr-5 pl-3 lg:pl-1 pb-4">
+        {/* Top Clean Header (Fixed) */}
+        <header className="shrink-0 z-20 bg-[#f4f3ef] pt-4 pb-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 px-1">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setDrawerOpen(true)}
@@ -594,7 +594,7 @@ export function Layout() {
           </div>
         </header>
 
-        <main key={location.pathname} className="flex-1 w-full animate-page-in">
+        <main key={location.pathname} className="flex-1 min-h-0 overflow-y-auto w-full animate-page-in">
           <Outlet />
         </main>
       </div>

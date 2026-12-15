@@ -71,7 +71,7 @@ export function ProjectsPage() {
   const totalCount = Math.max(1, projects.length);
 
   return (
-    <div className="h-[calc(100vh-7.5rem)] flex flex-col gap-3">
+    <div className="h-full flex flex-col gap-3">
       {/* Portfolio Status Bar Card (Pinned at Top) */}
       <div className="shrink-0 scandi-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

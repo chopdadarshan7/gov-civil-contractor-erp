@@ -221,7 +221,7 @@ export function FinancePage() {
   const selectedEvents = eventsByDate.get(selectedDay) || [];
 
   return (
-    <div className={tab === 'overview' ? 'space-y-4' : 'h-[calc(100vh-7.5rem)] flex flex-col gap-3'}>
+    <div className={tab === 'overview' ? 'space-y-4 pb-4' : 'h-full flex flex-col gap-3'}>
       {/* Top Action Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">

@@ -18,7 +18,7 @@ export function AuditPage() {
   }, []);
 
   return (
-    <div className="h-[calc(100vh-7.5rem)] flex flex-col gap-3">
+    <div className="h-full flex flex-col gap-3">
       <div className="flex-1 min-h-0 scandi-card overflow-auto">
         <table className="w-full text-left text-xs">
           <thead className="sticky top-0 z-10 bg-[#141a16] text-white">

@@ -220,7 +220,7 @@ export function TendersPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-7.5rem)] flex flex-col gap-3">
+    <div className="h-full flex flex-col gap-3">
       {/* Filters & Actions Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
