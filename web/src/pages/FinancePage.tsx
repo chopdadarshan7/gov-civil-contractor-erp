@@ -605,7 +605,7 @@ export function FinancePage() {
               <button type="button" onClick={() => setShowBillModal(false)} className="px-4 py-2 text-xs font-semibold text-neutral-600">
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 text-xs font-extrabold bg-orange-500 text-white rounded-xl">
+              <button type="submit" className="px-4 py-2 text-xs font-bold bg-[#1a4d3e] hover:bg-[#141a16] text-white rounded-full transition">
                 Create Bill
               </button>
             </div>

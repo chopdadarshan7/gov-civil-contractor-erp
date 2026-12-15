@@ -427,7 +427,7 @@ export function AttendancePage() {
                   key={w}
                   type="button"
                   onClick={() => setEmpForm({ ...empForm, dailyWage: w })}
-                  className="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-500 hover:text-white text-orange-700 border border-orange-200 text-[10px] font-bold transition"
+                  className="px-2.5 py-1 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] hover:text-white text-[#1a4d3e] border border-[#bbf7d0] text-[10px] font-bold transition"
                 >
                   ₹{w}/day
                 </button>
@@ -438,13 +438,13 @@ export function AttendancePage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-100 rounded-xl"
+                className="px-4 py-2 text-xs font-bold text-[#71716d] hover:bg-[#f4f3ef] rounded-full"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 text-xs font-extrabold bg-orange-500 hover:bg-orange-600 text-white rounded-xl shadow"
+                className="px-5 py-2 text-xs font-bold bg-[#1a4d3e] hover:bg-[#141a16] text-white rounded-full transition"
               >
                 Save Employee
               </button>

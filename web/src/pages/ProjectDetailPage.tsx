@@ -266,76 +266,76 @@ export function ProjectDetailPage() {
       )}
 
       {tab === 'daily' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <form onSubmit={submitDailyUpdate} className="bg-white rounded-xl border border-slate-200 p-4 space-y-3 h-fit">
-            <h3 className="text-sm font-bold text-slate-900">Log Daily Site Update</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <form onSubmit={submitDailyUpdate} className="scandi-card p-5 space-y-3 h-fit">
+            <h3 className="text-sm font-bold text-[#141a16]">Log Daily Site Update</h3>
             <textarea
               placeholder="Today's work summary..."
               required
               rows={2}
               value={dailyForm.workSummary}
               onChange={(e) => setDailyForm({ ...dailyForm, workSummary: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#f4f3ef] border border-[#e7e6e1] rounded-2xl text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white"
             />
             <input
               placeholder="Completed work"
               required
               value={dailyForm.completedWork}
               onChange={(e) => setDailyForm({ ...dailyForm, completedWork: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#f4f3ef] border border-[#e7e6e1] rounded-2xl text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white"
             />
             <input
               placeholder="Pending work"
               value={dailyForm.pendingWork}
               onChange={(e) => setDailyForm({ ...dailyForm, pendingWork: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#f4f3ef] border border-[#e7e6e1] rounded-2xl text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white"
             />
             <input
               placeholder="Delays or blockers (if any)"
               value={dailyForm.delaysOrBlockers}
               onChange={(e) => setDailyForm({ ...dailyForm, delaysOrBlockers: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+              className="w-full px-3.5 py-2.5 text-xs bg-[#f4f3ef] border border-[#e7e6e1] rounded-2xl text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white"
             />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Physical %</label>
+                <label className="block text-[11px] font-semibold text-[#71716d] mb-1">Physical %</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={dailyForm.physicalProgressAfter}
                   onChange={(e) => setDailyForm({ ...dailyForm, physicalProgressAfter: e.target.value })}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold bg-[#f4f3ef] border border-[#e7e6e1] rounded-2xl text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-slate-500 mb-1">Workers on Site</label>
+                <label className="block text-[11px] font-semibold text-[#71716d] mb-1">Workers on Site</label>
                 <input
                   type="number"
                   min={0}
                   value={dailyForm.workersOnSite}
                   onChange={(e) => setDailyForm({ ...dailyForm, workersOnSite: e.target.value })}
-                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold bg-[#f4f3ef] border border-[#e7e6e1] rounded-2xl text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
                 />
               </div>
             </div>
-            <button type="submit" className="w-full py-2 bg-brand-500 text-white text-xs font-semibold rounded-lg hover:bg-brand-600">
+            <button type="submit" className="w-full py-2.5 bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-bold rounded-full transition">
               Submit Site Update
             </button>
           </form>
 
           <div className="lg:col-span-2 space-y-3">
             {data.dailyUpdates.map((u) => (
-              <div key={u.id} className="bg-white rounded-xl border border-slate-200 p-4">
-                <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                  <span className="font-bold text-slate-800">{formatDate(u.update_date)}</span>
+              <div key={u.id} className="scandi-card p-4">
+                <div className="flex items-center justify-between text-xs text-[#71716d] mb-1">
+                  <span className="font-bold text-[#141a16]">{formatDate(u.update_date)}</span>
                   <span>{u.workers_on_site} workers · Logged by {u.logged_by_name || 'Staff'}</span>
                 </div>
-                <p className="text-sm font-semibold text-slate-900">{u.work_summary}</p>
-                <p className="text-xs text-emerald-700 mt-1">Completed: {u.completed_work}</p>
-                {u.pending_work && <p className="text-xs text-slate-600 mt-0.5">Pending: {u.pending_work}</p>}
+                <p className="text-sm font-semibold text-[#141a16]">{u.work_summary}</p>
+                <p className="text-xs text-[#1a4d3e] font-medium mt-1">Completed: {u.completed_work}</p>
+                {u.pending_work && <p className="text-xs text-[#52524e] mt-0.5">Pending: {u.pending_work}</p>}
                 {u.delays_or_blockers && u.delays_or_blockers !== 'None' && (
-                  <p className="text-xs text-red-600 mt-0.5 font-medium">Blocker: {u.delays_or_blockers}</p>
+                  <p className="text-xs text-[#991b1b] mt-0.5 font-semibold">Blocker: {u.delays_or_blockers}</p>
                 )}
               </div>
             ))}
@@ -344,35 +344,35 @@ export function ProjectDetailPage() {
       )}
 
       {tab === 'monthly' && (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-x-auto">
+        <div className="scandi-card overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 text-slate-500 uppercase">
+            <thead className="bg-[#141a16] text-white">
               <tr>
-                <th className="px-4 py-3">Month</th>
-                <th className="px-4 py-3">Target Amount</th>
-                <th className="px-4 py-3">Actual Amount</th>
-                <th className="px-4 py-3">Target vs Actual</th>
+                <th className="px-4 py-3.5 font-semibold">Month</th>
+                <th className="px-4 py-3.5 font-semibold">Target Amount</th>
+                <th className="px-4 py-3.5 font-semibold">Actual Amount</th>
+                <th className="px-4 py-3.5 font-semibold">Target vs Actual</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-[#f4f3ef]">
               {data.monthlyTargets.map((m) => {
                 const target = Number(m.target_amount);
                 const actual = Number(m.actual_amount);
                 const pct = target > 0 ? Math.min(100, Math.round((actual / target) * 100)) : 0;
                 return (
-                  <tr key={m.month_index}>
-                    <td className="px-4 py-3 font-semibold text-slate-900">{m.month_label}</td>
+                  <tr key={m.month_index} className="hover:bg-[#faf9f6]">
+                    <td className="px-4 py-3 font-semibold text-[#141a16]">{m.month_label}</td>
                     <td className="px-4 py-3">{formatINR(target)}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">{formatINR(actual)}</td>
+                    <td className="px-4 py-3 font-semibold text-[#141a16]">{formatINR(actual)}</td>
                     <td className="px-4 py-3 min-w-[200px]">
                       <div className="flex items-center gap-2">
-                        <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="flex-1 h-2 bg-[#eae9e4] rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${pct >= 95 ? 'bg-emerald-500' : 'bg-brand-500'}`}
+                            className={`h-full rounded-full ${pct >= 95 ? 'bg-[#1a4d3e]' : 'bg-[#141a16]'}`}
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        <span className="font-semibold w-10 text-right">{pct}%</span>
+                        <span className="font-semibold w-10 text-right text-[#141a16]">{pct}%</span>
                       </div>
                     </td>
                   </tr>
@@ -384,34 +384,34 @@ export function ProjectDetailPage() {
       )}
 
       {tab === 'finance' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <h3 className="text-sm font-bold text-slate-900 mb-3">Project Bills (RA & Final)</h3>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="scandi-card p-5">
+            <h3 className="text-sm font-bold text-[#141a16] mb-3">Project Bills (RA &amp; Final)</h3>
             <div className="space-y-2">
               {data.bills.map((b) => (
-                <div key={b.id} className="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
+                <div key={b.id} className="p-3 rounded-2xl bg-[#f4f3ef] flex items-center justify-between text-xs">
                   <div>
-                    <div className="font-bold text-slate-900">{b.bill_number} ({b.bill_type.replace('_', ' ')})</div>
-                    <div className="text-slate-500">Generated {formatDate(b.generated_date)}</div>
+                    <div className="font-bold text-[#141a16]">{b.bill_number} ({b.bill_type.replace('_', ' ')})</div>
+                    <div className="text-[#71716d]">Generated {formatDate(b.generated_date)}</div>
                   </div>
                   <div className="text-right">
-                    <div className="font-bold text-slate-900">{formatINR(b.amount)}</div>
+                    <div className="font-bold text-[#141a16]">{formatINR(b.amount)}</div>
                     <StatusBadge value={b.status} />
                   </div>
                 </div>
               ))}
             </div>
           </div>
-          <div className="bg-white rounded-xl border border-slate-200 p-4">
-            <h3 className="text-sm font-bold text-slate-900 mb-3">Project Expenses</h3>
+          <div className="scandi-card p-5">
+            <h3 className="text-sm font-bold text-[#141a16] mb-3">Project Expenses</h3>
             <div className="space-y-2">
               {data.expenses.map((ex) => (
-                <div key={ex.id} className="p-3 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
+                <div key={ex.id} className="p-3 rounded-2xl bg-[#f4f3ef] flex items-center justify-between text-xs">
                   <div>
-                    <div className="font-bold text-slate-900">{ex.description}</div>
-                    <div className="text-slate-500">{ex.category} · {ex.vendor_name || 'Direct'}</div>
+                    <div className="font-bold text-[#141a16]">{ex.description}</div>
+                    <div className="text-[#71716d]">{ex.category} · {ex.vendor_name || 'Direct'}</div>
                   </div>
-                  <div className="font-bold text-slate-900">{formatINR(ex.amount)}</div>
+                  <div className="font-bold text-[#141a16]">{formatINR(ex.amount)}</div>
                 </div>
               ))}
             </div>
@@ -420,16 +420,16 @@ export function ProjectDetailPage() {
       )}
 
       {tab === 'docs' && (
-        <div className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div className="scandi-card p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#f0efe9]">
             <div>
-              <div className="text-xs font-bold text-slate-700">Completion Certificate Status</div>
+              <div className="text-xs font-bold text-[#141a16]">Completion Certificate Status</div>
               <div className="mt-1"><StatusBadge value={project.completion_certificate_status} /></div>
             </div>
             <select
               value={project.completion_certificate_status}
               onChange={(e) => updateCompletionStatus(e.target.value)}
-              className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+              className="px-3.5 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
             >
               <option value="PENDING">PENDING</option>
               <option value="APPLIED">APPLIED</option>
@@ -442,14 +442,14 @@ export function ProjectDetailPage() {
             <select
               value={docType}
               onChange={(e) => setDocType(e.target.value)}
-              className="px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+              className="px-3.5 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
             >
               <option value="CONTRACT_AGREEMENT">Contract Agreement</option>
               <option value="INSURANCE_POLICY">Insurance Policy</option>
               <option value="COMPLETION_CERTIFICATE">Completion Certificate</option>
               <option value="BILL_COPY">Bill / Measurement Book</option>
             </select>
-            <label className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-xs font-semibold cursor-pointer">
+            <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold cursor-pointer transition">
               <Upload className="w-4 h-4" /> Upload Document
               <input type="file" className="hidden" onChange={uploadDocument} />
             </label>
@@ -457,13 +457,13 @@ export function ProjectDetailPage() {
 
           <div className="space-y-2">
             {data.documents.length === 0 ? (
-              <p className="text-xs text-slate-500">No documents uploaded yet.</p>
+              <p className="text-xs text-[#71716d]">No documents uploaded yet.</p>
             ) : (
               data.documents.map((d) => (
-                <div key={d.id} className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                <div key={d.id} className="p-3 rounded-2xl bg-[#f4f3ef] flex items-center justify-between text-xs">
                   <div>
-                    <div className="font-semibold text-slate-900">{d.file_name}</div>
-                    <div className="text-slate-500">{d.doc_type} · {formatDate(d.created_at)}</div>
+                    <div className="font-semibold text-[#141a16]">{d.file_name}</div>
+                    <div className="text-[#71716d]">{d.doc_type} · {formatDate(d.created_at)}</div>
                   </div>
                   <a
                     href={d.data_url || `data:text/plain;charset=utf-8,${encodeURIComponent(`Document: ${d.file_name}\nType: ${d.doc_type}`)}`}

@@ -186,7 +186,7 @@ export interface LocalDb {
   }>;
 }
 
-const STORAGE_KEY = 'civil_erp_standalone_db_v1';
+const STORAGE_KEY = 'civil_erp_standalone_db_v2';
 
 function isoOffset(days: number): string {
   return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
@@ -421,7 +421,7 @@ function createInitialDb(): LocalDb {
 
   const empDesignations = ['Site Engineer', 'Junior Engineer', 'Foreman', 'Mason', 'Surveyor', 'Safety Officer'];
   const empNames = [
-    'Arjun Shinde', 'Prakash Jadhav', 'Sanjay Pawar', 'Deepak Mane', 'Nitin More', 'Mahesh Chavan',
+    'Arjun Shinde', 'Prakash Jadhav', 'Sanjay Pawar', 'Deepak Mane', 'Nitin More', 'Mahesh Rajgor',
     'Ganesh Kadam', 'Rahul Bhosale', 'Santosh Kale', 'Vinod Gaikwad', 'Ashok Sawant', 'Manoj Deshpande',
     'Sunil Salunkhe', 'Vijay Jagtap', 'Amol Gokhale', 'Pravin Kulkarni', 'Sagar Rane', 'Tushar Bane',
   ];

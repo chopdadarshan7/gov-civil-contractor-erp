@@ -506,7 +506,7 @@ export function TendersPage() {
                           emdAmount: String(Math.round(p.val * 0.02)),
                         })
                       }
-                      className="px-2 py-0.5 rounded-md bg-orange-50 hover:bg-orange-500 hover:text-white text-orange-700 border border-orange-200 text-[10px] font-bold transition"
+                      className="px-2.5 py-1 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] hover:text-white text-[#1a4d3e] border border-[#bbf7d0] text-[10px] font-bold transition"
                     >
                       {p.label}
                     </button>
@@ -610,7 +610,7 @@ export function TendersPage() {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 text-xs font-extrabold bg-orange-500 text-white rounded-xl hover:bg-orange-600 shadow"
+                className="px-5 py-2 text-xs font-bold bg-[#1a4d3e] text-white rounded-full hover:bg-[#141a16] transition"
               >
                 Save Tender
               </button>
