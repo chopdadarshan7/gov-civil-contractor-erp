@@ -29,7 +29,12 @@ function getCurrentUser(): User | null {
   const raw = localStorage.getItem(USER_KEY);
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as User;
+    const parsed = JSON.parse(raw) as User;
+    if (parsed.id === 'u-1' && parsed.fullName === 'Rajesh Deshmukh') {
+      parsed.fullName = 'Mahesh Rajgor';
+      localStorage.setItem(USER_KEY, JSON.stringify(parsed));
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -154,6 +159,10 @@ export async function api<T = unknown>(
         markedToday: todayAtt.length,
         totalEmployees: db.employees.length,
       },
+      latestAttendanceSubmission:
+        db.attendanceSubmissions.find((s) => s.attendance_date === today) ||
+        db.attendanceSubmissions[0] ||
+        null,
       siteStatuses,
       pendingChecklists: db.checklists
         .filter((c) => scopedIds.has(c.project_id) && c.is_required && c.status !== 'COMPLETED')
@@ -432,6 +441,83 @@ export async function api<T = unknown>(
   if (pathname === '/attendance' && method === 'GET') {
     const date = params.get('date') || new Date().toISOString().slice(0, 10);
     return db.attendance.filter((a) => a.attendance_date === date) as T;
+  }
+
+  if (pathname === '/attendance/submission' && method === 'GET') {
+    const date = params.get('date') || new Date().toISOString().slice(0, 10);
+    return (db.attendanceSubmissions.find((s) => s.attendance_date === date) || null) as T;
+  }
+
+  if (pathname === '/attendance/submit' && method === 'POST') {
+    const date = String(body.attendanceDate || new Date().toISOString().slice(0, 10));
+    const entries = (body.entries || []) as Array<{ employeeId: string; projectId: string; status: string }>;
+    const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+
+    entries.forEach((entry, idx) => {
+      const existing = db.attendance.find(
+        (a) => a.employee_id === entry.employeeId && a.attendance_date === date
+      );
+      if (existing) {
+        existing.status = entry.status;
+        existing.project_id = entry.projectId || existing.project_id;
+        existing.check_in_time = entry.status === 'ABSENT' || entry.status === 'LEAVE' ? null : nowTime;
+      } else {
+        db.attendance.push({
+          id: `att-${Date.now()}-${idx}`,
+          employee_id: entry.employeeId,
+          project_id: entry.projectId,
+          attendance_date: date,
+          status: entry.status,
+          check_in_time: entry.status === 'ABSENT' || entry.status === 'LEAVE' ? null : nowTime,
+        });
+      }
+    });
+
+    const dayRecs = db.attendance.filter((a) => a.attendance_date === date);
+    const presentCount = dayRecs.filter((r) => r.status === 'PRESENT').length;
+    const halfCount = dayRecs.filter((r) => r.status === 'HALF_DAY').length;
+    const absentCount = dayRecs.filter((r) => r.status === 'ABSENT').length;
+    const leaveCount = dayRecs.filter((r) => r.status === 'LEAVE').length;
+
+    const submission = {
+      id: `sub-${Date.now()}`,
+      attendance_date: date,
+      submitted_by_id: user?.id || 'u-6',
+      submitted_by_name: user?.fullName || 'Site Staff',
+      submitted_at: new Date().toISOString(),
+      total_marked: dayRecs.length,
+      present_count: presentCount,
+      half_count: halfCount,
+      absent_count: absentCount,
+      leave_count: leaveCount,
+    };
+
+    db.attendanceSubmissions = [
+      submission,
+      ...db.attendanceSubmissions.filter((s) => s.attendance_date !== date),
+    ];
+
+    db.notifications.unshift({
+      id: `n-att-${Date.now()}`,
+      title: `Attendance Arrived (${formatDate(date)})`,
+      message: `Submitted by ${submission.submitted_by_name}: ${presentCount} Present, ${halfCount} Half, ${absentCount} Absent, ${leaveCount} Leave.`,
+      severity: 'INFO',
+      is_read: false,
+    });
+
+    saveDb(db);
+    addAudit('ATTENDANCE_SUBMITTED', 'ATTENDANCE', {
+      date,
+      totalMarked: dayRecs.length,
+      presentCount,
+      halfCount,
+      absentCount,
+      leaveCount,
+    });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('civil-erp-notifications-updated'));
+    }
+    return { submission, records: dayRecs } as T;
   }
 
   if (pathname === '/attendance' && method === 'POST') {

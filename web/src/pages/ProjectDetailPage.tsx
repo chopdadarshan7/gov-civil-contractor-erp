@@ -368,7 +368,7 @@ export function ProjectDetailPage() {
                       <div className="flex items-center gap-2">
                         <div className="flex-1 h-2 bg-[#eae9e4] rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${pct >= 95 ? 'bg-[#1a4d3e]' : 'bg-[#141a16]'}`}
+                            className={`h-full rounded-full ${pct >= 95 ? 'bg-[#1a4d3e]' : 'bg-[#d97706]'}`}
                             style={{ width: `${pct}%` }}
                           />
                         </div>

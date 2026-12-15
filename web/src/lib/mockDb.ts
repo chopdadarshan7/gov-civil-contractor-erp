@@ -30,7 +30,7 @@ const DEFAULT_CHECKLIST_TITLES = [
 ];
 
 const USERS: DemoUser[] = [
-  { id: 'u-1', full_name: 'Rajesh Deshmukh', email: 'owner@civilerp.gov.in', role: 'SUPER_ADMIN', phone: '+91 98201 10001' },
+  { id: 'u-1', full_name: 'Mahesh Rajgor', email: 'owner@civilerp.gov.in', role: 'SUPER_ADMIN', phone: '+91 98201 10001' },
   { id: 'u-2', full_name: 'Anita Kulkarni', email: 'tender@civilerp.gov.in', role: 'TENDER_MANAGER', phone: '+91 98201 10002' },
   { id: 'u-3', full_name: 'Vikram Joshi', email: 'accounts@civilerp.gov.in', role: 'ACCOUNTANT', phone: '+91 98201 10003' },
   { id: 'u-4', full_name: 'Suresh Patil', email: 'pm.west@civilerp.gov.in', role: 'PROJECT_MANAGER', phone: '+91 98201 10004' },
@@ -158,6 +158,18 @@ export interface LocalDb {
     attendance_date: string;
     status: string;
     check_in_time: string | null;
+  }>;
+  attendanceSubmissions: Array<{
+    id: string;
+    attendance_date: string;
+    submitted_by_id: string;
+    submitted_by_name: string;
+    submitted_at: string;
+    total_marked: number;
+    present_count: number;
+    half_count: number;
+    absent_count: number;
+    leave_count: number;
   }>;
   documents: Array<{
     id: string;
@@ -455,6 +467,21 @@ function createInitialDb(): LocalDb {
     });
   });
 
+  const attendanceSubmissions: LocalDb['attendanceSubmissions'] = [
+    {
+      id: 'sub-initial',
+      attendance_date: today,
+      submitted_by_id: 'u-6',
+      submitted_by_name: 'Ramesh Yadav',
+      submitted_at: new Date().toISOString(),
+      total_marked: attendance.length,
+      present_count: attendance.filter((a) => a.status === 'PRESENT').length,
+      half_count: attendance.filter((a) => a.status === 'HALF_DAY').length,
+      absent_count: attendance.filter((a) => a.status === 'ABSENT').length,
+      leave_count: attendance.filter((a) => a.status === 'LEAVE').length,
+    },
+  ];
+
   return {
     users: USERS,
     tenders,
@@ -466,6 +493,7 @@ function createInitialDb(): LocalDb {
     expenses,
     employees,
     attendance,
+    attendanceSubmissions,
     documents: [],
     notifications: [
       {
@@ -493,7 +521,7 @@ function createInitialDb(): LocalDb {
     auditLogs: [
       {
         id: 'aud-1',
-        actor_name: 'Rajesh Deshmukh',
+        actor_name: 'Mahesh Rajgor',
         action: 'SYSTEM_INITIALIZED',
         entity_type: 'SYSTEM',
         details: { mode: 'standalone' },
@@ -514,7 +542,28 @@ function createInitialDb(): LocalDb {
 export function loadDb(): LocalDb {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as LocalDb;
+    if (raw) {
+      const parsed = JSON.parse(raw) as LocalDb;
+      let dirty = false;
+      parsed.users?.forEach((u) => {
+        if (u.id === 'u-1' && u.full_name === 'Rajesh Deshmukh') {
+          u.full_name = 'Mahesh Rajgor';
+          dirty = true;
+        }
+      });
+      parsed.auditLogs?.forEach((a) => {
+        if (a.actor_name === 'Rajesh Deshmukh') {
+          a.actor_name = 'Mahesh Rajgor';
+          dirty = true;
+        }
+      });
+      if (!parsed.attendanceSubmissions) {
+        parsed.attendanceSubmissions = [];
+        dirty = true;
+      }
+      if (dirty) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      return parsed;
+    }
   } catch {
     // ignore corrupt storage and re-seed
   }

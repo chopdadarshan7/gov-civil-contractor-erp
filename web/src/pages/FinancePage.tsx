@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api, downloadExport, formatDate, formatINR } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
+import { Modal } from '../components/Modal';
 
 interface FinanceSummary {
   totals: {
@@ -562,55 +563,78 @@ export function FinancePage() {
       )}
 
       {showBillModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={createBill} className="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
-            <h3 className="text-base font-extrabold text-neutral-950">Generate RA / Final Bill</h3>
-            <select
-              required
-              value={billForm.projectId}
-              onChange={(e) => setBillForm({ ...billForm, projectId: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white"
-            >
-              <option value="">Select Project</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>{p.work_order_number} · {p.name}</option>
-              ))}
-            </select>
-            <input
-              placeholder="Bill Number (e.g. WO-2026-001-RA-03)"
-              required
-              value={billForm.billNumber}
-              onChange={(e) => setBillForm({ ...billForm, billNumber: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl"
-            />
-            <div className="grid grid-cols-2 gap-3">
+        <Modal
+          title="Generate RA / Final Bill"
+          subtitle="Create a client bill linked to a project work order"
+          onClose={() => setShowBillModal(false)}
+          maxWidthClass="max-w-md"
+        >
+          <form onSubmit={createBill} className="space-y-3.5">
+            <div>
+              <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Project / Work Order</label>
               <select
-                value={billForm.billType}
-                onChange={(e) => setBillForm({ ...billForm, billType: e.target.value })}
-                className="px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white"
-              >
-                <option value="RA_BILL">RA Bill</option>
-                <option value="FINAL_BILL">Final Bill</option>
-              </select>
-              <input
-                type="number"
-                placeholder="Amount (INR)"
                 required
-                value={billForm.amount}
-                onChange={(e) => setBillForm({ ...billForm, amount: e.target.value })}
-                className="px-3 py-2 text-xs border border-neutral-300 rounded-xl"
+                value={billForm.projectId}
+                onChange={(e) => setBillForm({ ...billForm, projectId: e.target.value })}
+                className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition truncate"
+              >
+                <option value="">Select Project</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>{p.work_order_number} · {p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Bill Number</label>
+              <input
+                placeholder="e.g. WO-2026-001-RA-03"
+                required
+                value={billForm.billNumber}
+                onChange={(e) => setBillForm({ ...billForm, billNumber: e.target.value })}
+                className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] placeholder-[#9c9b96] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowBillModal(false)} className="px-4 py-2 text-xs font-semibold text-neutral-600">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Bill Type</label>
+                <select
+                  value={billForm.billType}
+                  onChange={(e) => setBillForm({ ...billForm, billType: e.target.value })}
+                  className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                >
+                  <option value="RA_BILL">RA Bill</option>
+                  <option value="FINAL_BILL">Final Bill</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Amount (INR)</label>
+                <input
+                  type="number"
+                  placeholder="Amount (INR)"
+                  required
+                  value={billForm.amount}
+                  onChange={(e) => setBillForm({ ...billForm, amount: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] placeholder-[#9c9b96] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#efeee9]">
+              <button
+                type="button"
+                onClick={() => setShowBillModal(false)}
+                className="px-4 py-2 text-xs font-bold text-[#71716d] hover:bg-[#f4f3ef] rounded-full transition"
+              >
                 Cancel
               </button>
-              <button type="submit" className="px-4 py-2 text-xs font-bold bg-[#1a4d3e] hover:bg-[#141a16] text-white rounded-full transition">
+              <button
+                type="submit"
+                className="px-5 py-2 text-xs font-bold bg-[#1a4d3e] hover:bg-[#141a16] text-white rounded-full transition"
+              >
                 Create Bill
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   );

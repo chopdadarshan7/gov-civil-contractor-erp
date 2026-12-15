@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Plus, Award, Download, Search } from 'lucide-react';
 import { api, downloadExport, formatDate, formatINR } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
+import { Modal } from '../components/Modal';
 import { useAuth } from '../context/AuthContext';
 
 interface Tender {
@@ -307,28 +308,28 @@ export function TendersPage() {
               <th className="px-4 py-3.5 font-semibold">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-[#efeee9]">
             {tenders.map((t) => (
-              <tr key={t.id} className="hover:bg-slate-50">
+              <tr key={t.id} className="hover:bg-[#f9f8f5] transition-colors">
                 <td className="px-4 py-3">
-                  <div className="font-bold text-slate-900">{t.tender_number}</div>
-                  <div className="text-slate-700 font-medium max-w-[230px] truncate">{t.title}</div>
-                  <div className="text-[11px] text-slate-400">Due {formatDate(t.submission_deadline)}</div>
+                  <div className="font-bold text-[#141a16]">{t.tender_number}</div>
+                  <div className="text-[#141a16]/85 font-medium max-w-[230px] truncate">{t.title}</div>
+                  <div className="text-[11px] text-[#71716d]">Due {formatDate(t.submission_deadline)}</div>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="text-slate-800 font-medium">{t.department}</div>
-                  <div className="text-[11px] text-slate-500">{t.category} · {t.location}</div>
+                  <div className="text-[#141a16] font-medium">{t.department}</div>
+                  <div className="text-[11px] text-[#71716d]">{t.category} · {t.location}</div>
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-semibold text-slate-900">{formatINR(t.quotation_amount)}</div>
-                  <div className="text-[11px] text-slate-500">EMD: {formatINR(t.emd_amount)}</div>
+                  <div className="font-semibold text-[#141a16]">{formatINR(t.quotation_amount)}</div>
+                  <div className="text-[11px] text-[#71716d]">EMD: {formatINR(t.emd_amount)}</div>
                 </td>
                 <td className="px-4 py-3">
                   {canEdit ? (
                     <select
                       value={t.emd_status}
                       onChange={(e) => updateTenderField(t.id, { emdStatus: e.target.value })}
-                      className="text-xs border border-slate-200 rounded px-2 py-1 bg-white"
+                      className="text-xs font-semibold text-[#141a16] border border-[#e7e6e1] rounded-xl px-2.5 py-1.5 bg-[#f9f8f5]"
                     >
                       <option value="PENDING">PENDING</option>
                       <option value="PAID">PAID</option>
@@ -375,26 +376,26 @@ export function TendersPage() {
 
       {/* Register Tender Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <form
-            onSubmit={handleCreate}
-            className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-3.5 shadow-2xl max-h-[92vh] overflow-y-auto border border-neutral-200"
-          >
-            <h3 className="text-base font-extrabold text-neutral-950">Register New Government Tender</h3>
-
+        <Modal
+          title="Register New Government Tender"
+          subtitle="Log tender details, quotation & EMD tracking"
+          onClose={() => setShowCreate(false)}
+          maxWidthClass="max-w-xl"
+        >
+          <form onSubmit={handleCreate} className="space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-600 mb-1">Tender No</label>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Tender No</label>
                 <input
                   placeholder="TND-2026-025"
                   required
                   value={form.tenderNumber}
                   onChange={(e) => setForm({ ...form, tenderNumber: e.target.value })}
-                  className="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-600 mb-1">Category</label>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Category</label>
                 <select
                   value={form.category}
                   onChange={(e) => {
@@ -406,7 +407,7 @@ export function TendersPage() {
                       title: `${city ? city + ' ' : ''}${TITLE_SUGGESTIONS[cat]?.[0] || ''}`,
                     });
                   }}
-                  className="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 >
                   <option value="ROAD">Road Construction</option>
                   <option value="DRAINAGE">Drainage Line</option>
@@ -417,7 +418,7 @@ export function TendersPage() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold text-neutral-600 mb-1">
+              <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">
                 Project / Tender Title (Select suggestion or edit)
               </label>
               <input
@@ -426,7 +427,7 @@ export function TendersPage() {
                 required
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
               />
               <datalist id="tender-title-suggestions">
                 {(TITLE_SUGGESTIONS[form.category] || []).map((t) => {
@@ -438,11 +439,11 @@ export function TendersPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-600 mb-1">Department</label>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Department</label>
                 <select
                   value={form.department}
                   onChange={(e) => setForm({ ...form, department: e.target.value })}
-                  className="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 >
                   {DEPARTMENTS.map((d) => (
                     <option key={d} value={d}>{d}</option>
@@ -455,17 +456,17 @@ export function TendersPage() {
                     required
                     value={form.customDepartment}
                     onChange={(e) => setForm({ ...form, customDepartment: e.target.value })}
-                    className="mt-1.5 w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl"
+                    className="mt-1.5 w-full px-3.5 py-2.5 text-xs text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                   />
                 )}
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-neutral-600 mb-1">City / Site Location</label>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">City / Site Location</label>
                 <select
                   value={form.location}
                   onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  className="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 >
                   {CITIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -478,7 +479,7 @@ export function TendersPage() {
                     required
                     value={form.customLocation}
                     onChange={(e) => setForm({ ...form, customLocation: e.target.value })}
-                    className="mt-1.5 w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl"
+                    className="mt-1.5 w-full px-3.5 py-2.5 text-xs text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                   />
                 )}
               </div>
@@ -486,8 +487,8 @@ export function TendersPage() {
 
             {/* Quick Value Presets */}
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-bold text-neutral-600">Budget Presets (Auto-calculates Quote &amp; EMD)</label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="text-[11px] font-bold text-[#71716d]">Budget Presets (Auto-calculates Quote &amp; EMD)</label>
                 <div className="flex gap-1">
                   {[
                     { label: '₹5 Cr', val: 50000000 },
@@ -506,7 +507,11 @@ export function TendersPage() {
                           emdAmount: String(Math.round(p.val * 0.02)),
                         })
                       }
-                      className="px-2.5 py-1 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] hover:text-white text-[#1a4d3e] border border-[#bbf7d0] text-[10px] font-bold transition"
+                      className={`px-2.5 py-1 rounded-full border text-[10px] font-bold transition ${
+                        form.estimatedValue === String(p.val)
+                          ? 'bg-[#1a4d3e] text-white border-[#1a4d3e]'
+                          : 'bg-[#e8f5ee] hover:bg-[#1a4d3e] hover:text-white text-[#1a4d3e] border-[#bbf7d0]'
+                      }`}
                     >
                       {p.label}
                     </button>
@@ -528,7 +533,7 @@ export function TendersPage() {
                       emdAmount: est ? String(Math.round(est * 0.02)) : '',
                     });
                   }}
-                  className="px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 />
                 <input
                   type="number"
@@ -536,7 +541,7 @@ export function TendersPage() {
                   required
                   value={form.quotationAmount}
                   onChange={(e) => setForm({ ...form, quotationAmount: e.target.value })}
-                  className="px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 />
                 <input
                   type="number"
@@ -544,28 +549,28 @@ export function TendersPage() {
                   required
                   value={form.emdAmount}
                   onChange={(e) => setForm({ ...form, emdAmount: e.target.value })}
-                  className="px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-neutral-600 mb-1">Submission Deadline</label>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Submission Deadline</label>
                 <input
                   type="date"
                   required
                   value={form.submissionDeadline}
                   onChange={(e) => setForm({ ...form, submissionDeadline: e.target.value })}
-                  className="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-neutral-600 mb-1">Assign Tender Manager</label>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Assign Tender Manager</label>
                 <select
                   value={form.assignedManagerId}
                   onChange={(e) => setForm({ ...form, assignedManagerId: e.target.value })}
-                  className="w-full px-3 py-2 text-xs font-semibold border border-neutral-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
                 >
                   <option value="">Select Manager</option>
                   {users
@@ -578,12 +583,12 @@ export function TendersPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-bold text-neutral-600">Requirements &amp; Eligibility</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-[11px] font-bold text-[#71716d]">Requirements &amp; Eligibility</label>
                 <select
                   onChange={(e) => e.target.value && setForm({ ...form, requirementsNotes: e.target.value })}
                   defaultValue=""
-                  className="text-[10px] font-semibold border border-neutral-200 rounded-md px-1.5 py-0.5 bg-neutral-50"
+                  className="text-[10px] font-semibold text-[#141a16] border border-[#e7e6e1] rounded-full px-2.5 py-1 bg-[#f9f8f5]"
                 >
                   <option value="" disabled>Insert preset...</option>
                   {NOTE_PRESETS.map((n, idx) => (
@@ -596,15 +601,15 @@ export function TendersPage() {
                 rows={2}
                 value={form.requirementsNotes}
                 onChange={(e) => setForm({ ...form, requirementsNotes: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500"
+                className="w-full px-3.5 py-2.5 text-xs text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#efeee9]">
               <button
                 type="button"
                 onClick={() => setShowCreate(false)}
-                className="px-4 py-2 text-xs font-bold text-neutral-600 hover:bg-neutral-100 rounded-xl"
+                className="px-4 py-2 text-xs font-bold text-[#71716d] hover:bg-[#f4f3ef] rounded-full transition"
               >
                 Cancel
               </button>
@@ -616,85 +621,106 @@ export function TendersPage() {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
 
       {/* Award Tender -> Work Order Modal */}
       {awardTender && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={handleAward} className="bg-white rounded-2xl max-w-md w-full p-6 space-y-3 shadow-2xl">
-            <h3 className="text-base font-bold text-slate-900">Award Tender & Issue Work Order</h3>
-            <p className="text-xs text-slate-500">{awardTender.tender_number} · {awardTender.title}</p>
-            <input
-              placeholder="Work Order Number"
-              required
-              value={awardForm.workOrderNumber}
-              onChange={(e) => setAwardForm({ ...awardForm, workOrderNumber: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"
-            />
-            <div className="grid grid-cols-2 gap-3">
+        <Modal
+          title="Award Tender & Issue Work Order"
+          subtitle={`${awardTender.tender_number} · ${awardTender.title}`}
+          onClose={() => setAwardTender(null)}
+          maxWidthClass="max-w-md"
+        >
+          <form onSubmit={handleAward} className="space-y-3.5">
+            <div>
+              <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Work Order Number</label>
               <input
-                type="number"
-                placeholder="Contract Amount (INR)"
+                placeholder="Work Order Number"
                 required
-                value={awardForm.contractAmount}
-                onChange={(e) => setAwardForm({ ...awardForm, contractAmount: e.target.value })}
-                className="px-3 py-2 text-xs border border-slate-300 rounded-lg"
-              />
-              <input
-                type="number"
-                placeholder="Duration (Months)"
-                required
-                value={awardForm.durationMonths}
-                onChange={(e) => setAwardForm({ ...awardForm, durationMonths: e.target.value })}
-                className="px-3 py-2 text-xs border border-slate-300 rounded-lg"
+                value={awardForm.workOrderNumber}
+                onChange={(e) => setAwardForm({ ...awardForm, workOrderNumber: e.target.value })}
+                className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <input
-                type="date"
-                required
-                value={awardForm.startDate}
-                onChange={(e) => setAwardForm({ ...awardForm, startDate: e.target.value })}
-                className="px-3 py-2 text-xs border border-slate-300 rounded-lg"
-              />
-              <input
-                type="date"
-                required
-                value={awardForm.completionDeadline}
-                onChange={(e) => setAwardForm({ ...awardForm, completionDeadline: e.target.value })}
-                className="px-3 py-2 text-xs border border-slate-300 rounded-lg"
-              />
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Contract Amount (INR)</label>
+                <input
+                  type="number"
+                  placeholder="Contract Amount (INR)"
+                  required
+                  value={awardForm.contractAmount}
+                  onChange={(e) => setAwardForm({ ...awardForm, contractAmount: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Duration (Months)</label>
+                <input
+                  type="number"
+                  placeholder="Duration (Months)"
+                  required
+                  value={awardForm.durationMonths}
+                  onChange={(e) => setAwardForm({ ...awardForm, durationMonths: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                />
+              </div>
             </div>
-            <select
-              value={awardForm.projectManagerId}
-              onChange={(e) => setAwardForm({ ...awardForm, projectManagerId: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
-            >
-              <option value="">Assign Project Manager</option>
-              {users
-                .filter((u) => ['PROJECT_MANAGER', 'SUPER_ADMIN'].includes(u.role))
-                .map((u) => (
-                  <option key={u.id} value={u.id}>{u.full_name}</option>
-                ))}
-            </select>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Start Date</label>
+                <input
+                  type="date"
+                  required
+                  value={awardForm.startDate}
+                  onChange={(e) => setAwardForm({ ...awardForm, startDate: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Completion Deadline</label>
+                <input
+                  type="date"
+                  required
+                  value={awardForm.completionDeadline}
+                  onChange={(e) => setAwardForm({ ...awardForm, completionDeadline: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Assign Project Manager</label>
+              <select
+                value={awardForm.projectManagerId}
+                onChange={(e) => setAwardForm({ ...awardForm, projectManagerId: e.target.value })}
+                className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+              >
+                <option value="">Assign Project Manager</option>
+                {users
+                  .filter((u) => ['PROJECT_MANAGER', 'SUPER_ADMIN'].includes(u.role))
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>{u.full_name}</option>
+                  ))}
+              </select>
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#efeee9]">
               <button
                 type="button"
                 onClick={() => setAwardTender(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 rounded-lg hover:bg-slate-100"
+                className="px-4 py-2 text-xs font-bold text-[#71716d] rounded-full hover:bg-[#f4f3ef] transition"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-lg hover:bg-emerald-700"
+                className="px-5 py-2 text-xs font-bold bg-[#1a4d3e] hover:bg-[#141a16] text-white rounded-full transition"
               >
                 Create Work Order Project
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   );

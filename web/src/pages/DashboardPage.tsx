@@ -32,6 +32,17 @@ interface DashboardData {
     markedToday: number;
     totalEmployees: number;
   };
+  latestAttendanceSubmission?: {
+    id: string;
+    attendance_date: string;
+    submitted_by_name: string;
+    submitted_at: string;
+    total_marked: number;
+    present_count: number;
+    half_count: number;
+    absent_count: number;
+    leave_count: number;
+  } | null;
   siteStatuses: Array<{
     id: string;
     work_order_number: string;
@@ -259,10 +270,18 @@ export function DashboardPage() {
                 </span>
                 <span className="font-bold text-[#141a16]">{formatINR(kpis.pendingEmdAmount)}</span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-[#52524e]">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#141a16]" />
                   Attendance
+                  {data.latestAttendanceSubmission && (
+                    <Link
+                      to="/attendance"
+                      className="px-2 py-0.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-[10px] font-bold hover:bg-[#1a4d3e] hover:text-white transition"
+                    >
+                      Arrived
+                    </Link>
+                  )}
                 </span>
                 <span className="font-bold text-[#141a16]">
                   {kpis.presentToday}/{kpis.totalEmployees}

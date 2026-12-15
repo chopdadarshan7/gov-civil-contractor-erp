@@ -106,9 +106,13 @@ export function Layout() {
   }>({ projects: [], tenders: [], employees: [], bills: [] });
 
   useEffect(() => {
-    api<NotificationItem[]>('/reports/notifications')
-      .then(setNotifications)
-      .catch(() => {});
+    const refreshNotifs = () => {
+      api<NotificationItem[]>('/reports/notifications')
+        .then(setNotifications)
+        .catch(() => {});
+    };
+    refreshNotifs();
+    window.addEventListener('civil-erp-notifications-updated', refreshNotifs);
 
     Promise.all([
       api<typeof searchIndex.projects>('/projects').catch(() => []),
@@ -122,7 +126,11 @@ export function Layout() {
     ]).then(([projects, employees, tenders, bills]) => {
       setSearchIndex({ projects, employees, tenders, bills });
     });
-  }, [user?.id]);
+
+    return () => {
+      window.removeEventListener('civil-erp-notifications-updated', refreshNotifs);
+    };
+  }, [user?.id, location.pathname]);
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
@@ -394,7 +402,7 @@ export function Layout() {
       {/* Mobile Slide-out Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-xs" onClick={() => setDrawerOpen(false)} />
+          <div className="fixed inset-0 bg-[#141a16]/45 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
           <aside className="relative w-64 bg-white h-full border-r border-[#e7e6e1] p-4 flex flex-col justify-between z-10 shadow-2xl">
             <div>
               <div className="flex items-center justify-between pb-4 border-b border-[#e7e6e1]">
