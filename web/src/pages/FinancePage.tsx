@@ -221,9 +221,9 @@ export function FinancePage() {
   const selectedEvents = eventsByDate.get(selectedDay) || [];
 
   return (
-    <div className="space-y-4">
+    <div className={tab === 'overview' ? 'space-y-4' : 'h-[calc(100vh-7.5rem)] flex flex-col gap-3'}>
       {/* Top Action Bar */}
-      <div className="scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {(['overview', 'bills', 'expenses'] as const).map((k) => (
             <button
@@ -484,39 +484,39 @@ export function FinancePage() {
       )}
 
       {tab === 'bills' && (
-        <div className="glass-white rounded-2xl overflow-x-auto">
+        <div className="flex-1 min-h-0 scandi-card overflow-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-neutral-950 text-white uppercase">
+            <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
-                <th className="px-4 py-3">Bill No</th>
-                <th className="px-4 py-3">Project</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Bill Amount</th>
-                <th className="px-4 py-3">Paid</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Update Status</th>
+                <th className="px-4 py-3.5 font-semibold">Bill No</th>
+                <th className="px-4 py-3.5 font-semibold">Project</th>
+                <th className="px-4 py-3.5 font-semibold">Type</th>
+                <th className="px-4 py-3.5 font-semibold">Bill Amount</th>
+                <th className="px-4 py-3.5 font-semibold">Paid</th>
+                <th className="px-4 py-3.5 font-semibold">Status</th>
+                <th className="px-4 py-3.5 font-semibold">Update Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-[#f4f3ef]">
               {bills.map((b) => (
-                <tr key={b.id} className="hover:bg-orange-50/40">
-                  <td className="px-4 py-3 font-bold text-neutral-950">
+                <tr key={b.id} className="hover:bg-[#faf9f6]">
+                  <td className="px-4 py-3 font-bold text-[#141a16]">
                     {b.bill_number}
-                    <div className="text-[11px] font-normal text-neutral-400">{formatDate(b.generated_date)}</div>
+                    <div className="text-[11px] font-normal text-[#71716d]">{formatDate(b.generated_date)}</div>
                   </td>
                   <td className="px-4 py-3">
-                    <div className="font-semibold text-neutral-800">{b.work_order_number}</div>
-                    <div className="text-[11px] text-neutral-500 max-w-[220px] truncate">{b.project_name}</div>
+                    <div className="font-semibold text-[#141a16]">{b.work_order_number}</div>
+                    <div className="text-[11px] text-[#71716d] max-w-[220px] truncate">{b.project_name}</div>
                   </td>
                   <td className="px-4 py-3">{b.bill_type.replace('_', ' ')}</td>
                   <td className="px-4 py-3 font-semibold">{formatINR(b.amount)}</td>
-                  <td className="px-4 py-3 text-emerald-700 font-semibold">{formatINR(b.paid_amount)}</td>
+                  <td className="px-4 py-3 text-[#1a4d3e] font-semibold">{formatINR(b.paid_amount)}</td>
                   <td className="px-4 py-3"><StatusBadge value={b.status} /></td>
                   <td className="px-4 py-3">
                     <select
                       value={b.status}
                       onChange={(e) => updateBillStatus(b, e.target.value)}
-                      className="px-2 py-1 text-xs border border-neutral-200 rounded bg-white"
+                      className="px-2.5 py-1 text-xs border border-[#e7e6e1] rounded-full bg-white"
                     >
                       <option value="GENERATED">GENERATED</option>
                       <option value="SUBMITTED">SUBMITTED</option>
@@ -532,28 +532,28 @@ export function FinancePage() {
       )}
 
       {tab === 'expenses' && (
-        <div className="glass-white rounded-2xl overflow-x-auto">
+        <div className="flex-1 min-h-0 scandi-card overflow-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-neutral-950 text-white uppercase">
+            <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Project</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Vendor / Description</th>
-                <th className="px-4 py-3">Amount</th>
+                <th className="px-4 py-3.5 font-semibold">Date</th>
+                <th className="px-4 py-3.5 font-semibold">Project</th>
+                <th className="px-4 py-3.5 font-semibold">Category</th>
+                <th className="px-4 py-3.5 font-semibold">Vendor / Description</th>
+                <th className="px-4 py-3.5 font-semibold">Amount</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100">
+            <tbody className="divide-y divide-[#f4f3ef]">
               {expenses.map((ex) => (
-                <tr key={ex.id} className="hover:bg-orange-50/40">
-                  <td className="px-4 py-3 text-neutral-500">{formatDate(ex.expense_date)}</td>
-                  <td className="px-4 py-3 font-bold text-neutral-950">{ex.work_order_number}</td>
-                  <td className="px-4 py-3 font-semibold text-orange-600">{ex.category}</td>
+                <tr key={ex.id} className="hover:bg-[#faf9f6]">
+                  <td className="px-4 py-3 text-[#71716d]">{formatDate(ex.expense_date)}</td>
+                  <td className="px-4 py-3 font-bold text-[#141a16]">{ex.work_order_number}</td>
+                  <td className="px-4 py-3 font-semibold text-[#1a4d3e]">{ex.category}</td>
                   <td className="px-4 py-3">
-                    <div className="font-semibold text-neutral-900">{ex.description}</div>
-                    <div className="text-[11px] text-neutral-500">{ex.vendor_name || 'Direct'}</div>
+                    <div className="font-semibold text-[#141a16]">{ex.description}</div>
+                    <div className="text-[11px] text-[#71716d]">{ex.vendor_name || 'Direct'}</div>
                   </td>
-                  <td className="px-4 py-3 font-bold text-neutral-950">{formatINR(ex.amount)}</td>
+                  <td className="px-4 py-3 font-bold text-[#141a16]">{formatINR(ex.amount)}</td>
                 </tr>
               ))}
             </tbody>

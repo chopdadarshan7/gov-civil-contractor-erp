@@ -71,9 +71,9 @@ export function ProjectsPage() {
   const totalCount = Math.max(1, projects.length);
 
   return (
-    <div className="space-y-4">
-      {/* Portfolio Status Bar Card (matching Properties page in video) */}
-      <div className="scandi-card p-5 space-y-4">
+    <div className="h-[calc(100vh-7.5rem)] flex flex-col gap-3">
+      {/* Portfolio Status Bar Card (Pinned at Top) */}
+      <div className="shrink-0 scandi-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-bold text-[#141a16]">Where the portfolio stands</span>
           <div className="flex items-center gap-2">
@@ -151,8 +151,9 @@ export function ProjectsPage() {
 
       {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
 
-      {/* 4-Column Compact Site Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+      {/* Scrollable 4-Column Compact Site Cards */}
+      <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 pb-2">
         {filtered.map((p) => (
           <Link
             key={p.id}
@@ -198,6 +199,7 @@ export function ProjectsPage() {
             </div>
           </Link>
         ))}
+        </div>
       </div>
     </div>
   );
