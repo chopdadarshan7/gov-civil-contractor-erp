@@ -44,7 +44,7 @@ const APP_TOUR_STEPS: TourStep[] = [
     badge: 'Step 3 · Muster Roll',
     title: 'Site Attendance',
     description:
-      'Site Staff marks Present/Half/Absent/Leave and clicks Submit Attendance. Admin sees status read-only with an Attendance Arrived alert.',
+      'Site Manager marks Present/Half/Absent/Leave for all employees and clicks Submit Attendance. Site Staff sees only their own attendance.',
   },
   {
     selector: '[data-tour="nav-/finance"]',

@@ -64,11 +64,77 @@ function getScopedProjects(db: ReturnType<typeof loadDb>, user: User | null) {
 }
 
 function getScopedEmployees(db: ReturnType<typeof loadDb>, user: User | null) {
-  if (!user || !['PROJECT_MANAGER', 'SITE_STAFF'].includes(user.role)) {
-    return db.employees;
+  if (!user) return [];
+  if (user.role === 'SITE_STAFF') {
+    return db.employees.filter(
+      (e) =>
+        e.user_id === user.id ||
+        e.full_name.trim().toLowerCase() === user.fullName.trim().toLowerCase()
+    );
   }
-  const scopedIds = new Set(getScopedProjects(db, user).map((p) => p.id));
-  return db.employees.filter((e) => e.assigned_project_id && scopedIds.has(e.assigned_project_id));
+  if (user.role === 'PROJECT_MANAGER') {
+    const scopedIds = new Set(getScopedProjects(db, user).map((p) => p.id));
+    return db.employees.filter((e) => e.assigned_project_id && scopedIds.has(e.assigned_project_id));
+  }
+  return db.employees;
+}
+
+function isNotificationVisibleToUser(
+  db: ReturnType<typeof loadDb>,
+  n: ReturnType<typeof loadDb>['notifications'][number],
+  user: User | null
+): boolean {
+  if (!user) return false;
+
+  if (n.target_user_ids && n.target_user_ids.length > 0 && !n.target_user_ids.includes(user.id)) {
+    return false;
+  }
+
+  let allowedRoles = n.target_roles;
+  let scopedProjectId = n.project_id;
+  const text = `${n.id} ${n.title} ${n.message}`.toLowerCase();
+
+  if (!allowedRoles) {
+    if (n.id.startsWith('n-tnd-') || text.includes('tender assigned')) {
+      allowedRoles = ['TENDER_MANAGER'];
+    } else if (n.id.startsWith('n-att-') || text.includes('attendance arrived')) {
+      allowedRoles = ['SUPER_ADMIN', 'PROJECT_MANAGER'];
+    } else if (n.id.startsWith('n-emd-') || text.includes('emd refund')) {
+      allowedRoles = ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT'];
+    } else if (text.includes('bid submission') || text.includes('tender')) {
+      allowedRoles = ['SUPER_ADMIN', 'TENDER_MANAGER'];
+    } else if (text.includes('checklist') || text.includes('insurance') || /wo-\d{4}-\d+/i.test(text)) {
+      allowedRoles = ['SUPER_ADMIN', 'PROJECT_MANAGER', 'SITE_STAFF'];
+    } else {
+      allowedRoles = ['SUPER_ADMIN'];
+    }
+  }
+
+  if (!allowedRoles.includes(user.role)) return false;
+
+  if (!scopedProjectId) {
+    const woMatch = `${n.title} ${n.message}`.match(/WO-\d{4}-\d+/i);
+    if (woMatch) {
+      scopedProjectId = db.projects.find(
+        (p) => p.work_order_number.toLowerCase() === woMatch[0].toLowerCase()
+      )?.id;
+    } else if (n.id.startsWith('n-att-') || text.includes('attendance arrived')) {
+      const submitter = db.users.find((u) => n.message.includes(u.full_name));
+      scopedProjectId = submitter?.assigned_project_id || undefined;
+    }
+  }
+
+  if (scopedProjectId && ['PROJECT_MANAGER', 'SITE_STAFF'].includes(user.role)) {
+    const scopedIds = new Set(getScopedProjects(db, user).map((p) => p.id));
+    if (!scopedIds.has(scopedProjectId)) return false;
+  }
+
+  if ((!n.target_user_ids || n.target_user_ids.length === 0) && (n.id.startsWith('n-tnd-') || text.includes('tender assigned'))) {
+    const matchedMgr = db.users.find((u) => u.role === 'TENDER_MANAGER' && n.message.includes(u.full_name));
+    if (matchedMgr && matchedMgr.id !== user.id) return false;
+  }
+
+  return true;
 }
 
 function computeChecklistHealth(db: ReturnType<typeof loadDb>, projectId: string) {
@@ -127,7 +193,7 @@ export async function api<T = unknown>(
     if (!email || !email.includes('@') || !fullName) {
       throw new Error('Valid Google account email and name are required');
     }
-    const validRoles: UserRole[] = ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT', 'PROJECT_MANAGER', 'SITE_STAFF'];
+    const validRoles: UserRole[] = ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT', 'PROJECT_MANAGER', 'SITE_MANAGER', 'SITE_STAFF'];
     const requestedRole: UserRole = validRoles.includes(body.role) ? body.role : 'SUPER_ADMIN';
 
     let found = db.users.find((u) => u.email.toLowerCase() === email);
@@ -140,6 +206,21 @@ export async function api<T = unknown>(
         phone: '',
       };
       db.users.push(found);
+      if (requestedRole === 'SITE_STAFF') {
+        const defaultProj = db.projects[0];
+        db.employees.unshift({
+          id: `emp-google-${Date.now()}`,
+          user_id: found.id,
+          employee_code: `EMP-${String(db.employees.length + 1).padStart(3, '0')}`,
+          full_name: found.full_name,
+          designation: 'Site Staff',
+          phone: '',
+          daily_wage: 950,
+          assigned_project_id: defaultProj?.id || null,
+          project_name: defaultProj?.name || null,
+          work_order_number: defaultProj?.work_order_number || null,
+        });
+      }
       saveDb(db);
     }
 
@@ -182,10 +263,12 @@ export async function api<T = unknown>(
       ...computeChecklistHealth(db, p.id),
     }));
 
+    const scopedEmployees = getScopedEmployees(db, user);
+    const scopedEmpIds = new Set(scopedEmployees.map((e) => e.id));
     const pendingEmd = db.tenders.filter((t) => ['PENDING', 'REFUND_REQUESTED'].includes(t.emd_status));
     const scopedBills = db.bills.filter((b) => scopedIds.has(b.project_id) && b.status !== 'PAID');
     const today = new Date().toISOString().slice(0, 10);
-    const todayAtt = db.attendance.filter((a) => a.attendance_date === today && scopedIds.has(a.project_id));
+    const todayAtt = db.attendance.filter((a) => a.attendance_date === today && scopedEmpIds.has(a.employee_id));
 
     return {
       kpis: {
@@ -205,12 +288,14 @@ export async function api<T = unknown>(
         incompleteChecklistProjects: siteStatuses.filter((s) => s.checklist_health !== 'GREEN').length,
         presentToday: todayAtt.filter((a) => a.status === 'PRESENT').length,
         markedToday: todayAtt.length,
-        totalEmployees: getScopedEmployees(db, user).length,
+        totalEmployees: scopedEmployees.length,
       },
       latestAttendanceSubmission:
-        db.attendanceSubmissions.find((s) => s.attendance_date === today) ||
-        db.attendanceSubmissions[0] ||
-        null,
+        user?.role === 'SITE_STAFF'
+          ? null
+          : db.attendanceSubmissions.find((s) => s.attendance_date === today) ||
+            db.attendanceSubmissions[0] ||
+            null,
       siteStatuses,
       pendingChecklists: db.checklists
         .filter((c) => scopedIds.has(c.project_id) && c.is_required && c.status !== 'COMPLETED')
@@ -242,10 +327,14 @@ export async function api<T = unknown>(
   }
 
   if (pathname === '/tenders' && method === 'POST') {
-    if (user?.role !== 'TENDER_MANAGER') {
-      throw new Error('Only Tender Manager can enter new tenders');
+    const isAdminAssign = user?.role === 'SUPER_ADMIN';
+    if (!isAdminAssign && user?.role !== 'TENDER_MANAGER') {
+      throw new Error('Only Admin or Tender Manager can enter new tenders');
     }
     const mgr = db.users.find((u) => u.id === body.assignedManagerId);
+    if (isAdminAssign && !mgr) {
+      throw new Error('Please select a Tender Manager to assign this tender');
+    }
     const created = {
       id: `tnd-${Date.now()}`,
       tender_number: body.tenderNumber,
@@ -253,27 +342,43 @@ export async function api<T = unknown>(
       department: body.department,
       category: body.category,
       location: body.location,
-      estimated_value: String(body.estimatedValue),
-      quotation_amount: String(body.quotationAmount),
-      emd_amount: String(body.emdAmount),
-      emd_number: String(body.emdNumber || `EMD-DD-2026-${Math.floor(100 + Math.random() * 899)}`),
-      emd_status: String(body.emdStatus || 'PAID'),
+      estimated_value: String(body.estimatedValue || 0),
+      quotation_amount: isAdminAssign ? '0' : String(body.quotationAmount || 0),
+      emd_amount: isAdminAssign ? '0' : String(body.emdAmount || 0),
+      emd_number: isAdminAssign ? '' : String(body.emdNumber || `EMD-DD-2026-${Math.floor(100 + Math.random() * 899)}`),
+      emd_status: isAdminAssign ? 'PENDING' : String(body.emdStatus || 'PAID'),
       submission_deadline: body.submissionDeadline,
       technical_bid_status: 'PENDING',
       financial_bid_status: 'PENDING',
-      status: 'SUBMITTED',
-      assigned_manager_id: body.assignedManagerId || user?.id || null,
+      status: isAdminAssign ? 'ASSIGNED' : 'SUBMITTED',
+      assigned_manager_id: mgr?.id || body.assignedManagerId || user?.id || null,
       assigned_manager_name: mgr?.full_name || user?.fullName || null,
-      total_expenses: String(body.totalExpenses || 0),
+      total_expenses: isAdminAssign ? '0' : String(body.totalExpenses || 0),
       requirements_notes: body.requirementsNotes,
       project_id: null,
       work_order_number: null,
       created_at: new Date().toISOString(),
     };
     db.tenders.unshift(created);
+    if (isAdminAssign && mgr) {
+      db.notifications.unshift({
+        id: `n-tnd-${Date.now()}`,
+        title: `New Tender Assigned (${created.tender_number})`,
+        message: `${user?.fullName || 'Admin'} assigned "${created.title}" to ${mgr.full_name} to fill quotation & EMD.`,
+        severity: 'INFO',
+        is_read: false,
+        link: '/tenders',
+        target_roles: ['TENDER_MANAGER'],
+        target_user_ids: [mgr.id],
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('civil-erp-notifications-updated'));
+      }
+    }
     saveDb(db);
-    addAudit('TENDER_CREATED', 'TENDER', {
+    addAudit(isAdminAssign ? 'TENDER_ASSIGNED' : 'TENDER_CREATED', 'TENDER', {
       tenderNumber: body.tenderNumber,
+      assignedTo: created.assigned_manager_name,
       emdNumber: created.emd_number,
       emdAmount: created.emd_amount,
       expenses: created.total_expenses,
@@ -329,14 +434,46 @@ export async function api<T = unknown>(
 
     const onlyEmdRefund =
       Object.keys(body).length === 1 && body.emdStatus !== undefined;
+    const onlyManagerAssign =
+      Object.keys(body).length === 1 && body.assignedManagerId !== undefined;
+
+    if (onlyManagerAssign) {
+      if (user?.role !== 'SUPER_ADMIN') {
+        throw new Error('Only Admin can assign a tender to a Tender Manager');
+      }
+      const mgr = db.users.find((u) => u.id === body.assignedManagerId);
+      if (!mgr) throw new Error('Selected Tender Manager not found');
+      t.assigned_manager_id = mgr.id;
+      t.assigned_manager_name = mgr.full_name;
+      if (t.status === 'DRAFT') t.status = 'ASSIGNED';
+      db.notifications.unshift({
+        id: `n-tnd-${Date.now()}`,
+        title: `Tender Assigned (${t.tender_number})`,
+        message: `${user.fullName} assigned "${t.title}" to ${mgr.full_name}.`,
+        severity: 'INFO',
+        is_read: false,
+        link: '/tenders',
+        target_roles: ['TENDER_MANAGER'],
+        target_user_ids: [mgr.id],
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('civil-erp-notifications-updated'));
+      }
+      saveDb(db);
+      addAudit('TENDER_ASSIGNED', 'TENDER', { tenderNumber: t.tender_number, assignedTo: mgr.full_name });
+      return t as T;
+    }
+
     if (onlyEmdRefund) {
       if (!['TENDER_MANAGER', 'ACCOUNTANT'].includes(user?.role || '')) {
         throw new Error('Only Tender Manager or Accountant can update EMD refund status');
       }
     } else if (user?.role !== 'TENDER_MANAGER') {
-      throw new Error('Only Tender Manager can update tender process & expenses');
+      throw new Error('Only Tender Manager can update tender quotation, EMD, and bid steps');
     }
 
+    if (body.quotationAmount !== undefined) t.quotation_amount = String(body.quotationAmount);
+    if (body.requirementsNotes !== undefined) t.requirements_notes = String(body.requirementsNotes);
     if (body.emdNumber !== undefined) t.emd_number = String(body.emdNumber);
     if (body.emdAmount !== undefined) t.emd_amount = String(body.emdAmount);
     if (body.totalExpenses !== undefined) t.total_expenses = String(body.totalExpenses);
@@ -359,6 +496,7 @@ export async function api<T = unknown>(
           severity: 'URGENT',
           is_read: false,
           link: '/tenders',
+          target_roles: ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT'],
         });
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('civil-erp-notifications-updated'));
@@ -600,11 +738,15 @@ export async function api<T = unknown>(
   }
 
   if (pathname === '/attendance/submission' && method === 'GET') {
+    if (user?.role === 'SITE_STAFF') return null as T;
     const date = params.get('date') || new Date().toISOString().slice(0, 10);
     return (db.attendanceSubmissions.find((s) => s.attendance_date === date) || null) as T;
   }
 
   if (pathname === '/attendance/submit' && method === 'POST') {
+    if (user?.role !== 'SITE_MANAGER') {
+      throw new Error('Only Site Manager can mark and submit attendance');
+    }
     const date = String(body.attendanceDate || new Date().toISOString().slice(0, 10));
     const entries = (body.entries || []) as Array<{ employeeId: string; projectId: string; status: string }>;
     const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -638,8 +780,8 @@ export async function api<T = unknown>(
     const submission = {
       id: `sub-${Date.now()}`,
       attendance_date: date,
-      submitted_by_id: user?.id || 'u-6',
-      submitted_by_name: user?.fullName || 'Site Staff',
+      submitted_by_id: user?.id || 'u-sm-1',
+      submitted_by_name: user?.fullName || 'Site Manager',
       submitted_at: new Date().toISOString(),
       total_marked: dayRecs.length,
       present_count: presentCount,
@@ -653,6 +795,8 @@ export async function api<T = unknown>(
       ...db.attendanceSubmissions.filter((s) => s.attendance_date !== date),
     ];
 
+    const uniqueProjectIds = new Set(entries.map((e) => e.projectId).filter(Boolean));
+    const submittedProjectId = uniqueProjectIds.size === 1 ? Array.from(uniqueProjectIds)[0] : undefined;
     db.notifications.unshift({
       id: `n-att-${Date.now()}`,
       title: `Attendance Arrived (${formatDate(date)})`,
@@ -660,6 +804,8 @@ export async function api<T = unknown>(
       severity: 'INFO',
       is_read: false,
       link: '/attendance',
+      target_roles: ['SUPER_ADMIN', 'PROJECT_MANAGER'],
+      project_id: submittedProjectId,
     });
 
     saveDb(db);
@@ -678,6 +824,9 @@ export async function api<T = unknown>(
   }
 
   if (pathname === '/attendance' && method === 'POST') {
+    if (user?.role !== 'SITE_MANAGER') {
+      throw new Error('Only Site Manager can mark attendance');
+    }
     const date = body.attendanceDate || new Date().toISOString().slice(0, 10);
     const existing = db.attendance.find((a) => a.employee_id === body.employeeId && a.attendance_date === date);
     if (existing) {
@@ -758,13 +907,26 @@ export async function api<T = unknown>(
 
   // --- REPORTS / NOTIFICATIONS / AUDIT ---
   if (pathname === '/reports/notifications') {
-    return db.notifications as T;
+    return db.notifications
+      .filter((n) => isNotificationVisibleToUser(db, n, user))
+      .map((n) => ({
+        ...n,
+        is_read: n.read_by_user_ids && user ? n.read_by_user_ids.includes(user.id) : n.is_read,
+      })) as T;
   }
 
   const notifReadMatch = pathname.match(/^\/reports\/notifications\/([^/]+)\/read$/);
   if (notifReadMatch && method === 'PATCH') {
     const n = db.notifications.find((x) => x.id === notifReadMatch[1]);
-    if (n) n.is_read = true;
+    if (n) {
+      if (user) {
+        const readBy = new Set(n.read_by_user_ids || []);
+        readBy.add(user.id);
+        n.read_by_user_ids = Array.from(readBy);
+      } else {
+        n.is_read = true;
+      }
+    }
     saveDb(db);
     return { ok: true } as T;
   }

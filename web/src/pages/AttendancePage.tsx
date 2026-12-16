@@ -71,8 +71,9 @@ const DESIGNATIONS = [
 export function AttendancePage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const canMarkAttendance = user?.role === 'SITE_STAFF';
-  const canAddEmployee = user && ['SUPER_ADMIN', 'PROJECT_MANAGER', 'ACCOUNTANT'].includes(user.role);
+  const canMarkAttendance = user?.role === 'SITE_MANAGER';
+  const isSiteStaff = user?.role === 'SITE_STAFF';
+  const canAddEmployee = user && ['SUPER_ADMIN', 'PROJECT_MANAGER', 'SITE_MANAGER', 'ACCOUNTANT'].includes(user.role);
 
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -243,28 +244,32 @@ export function AttendancePage() {
       {/* Search, Site Filter, Date & Actions Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[260px]">
-          <div className="relative flex-1 min-w-[180px] w-full sm:w-auto">
-            <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-2.5" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search person, code, designation, or project..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
-            />
-          </div>
-          <select
-            value={siteFilter}
-            onChange={(e) => setSiteFilter(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16] max-w-full"
-          >
-            <option value="">All Sites ({employees.length})</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.work_order_number} · {p.name.slice(0, 24)}
-              </option>
-            ))}
-          </select>
+          {!isSiteStaff && (
+            <>
+              <div className="relative flex-1 min-w-[180px] w-full sm:w-auto">
+                <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-2.5" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search person, code, designation, or project..."
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
+                />
+              </div>
+              <select
+                value={siteFilter}
+                onChange={(e) => setSiteFilter(e.target.value)}
+                className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16] max-w-full"
+              >
+                <option value="">All Sites ({employees.length})</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.work_order_number} · {p.name.slice(0, 24)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <input
             type="date"
             value={date}
@@ -335,12 +340,28 @@ export function AttendancePage() {
       {view === 'daily' && (
         <div
           className={`shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border text-xs ${
-            submission
+            isSiteStaff || submission
               ? 'bg-[#e8f5ee]/70 border-[#bbf7d0] text-[#141a16]'
               : 'bg-white border-[#e7e6e1] text-[#71716d]'
           }`}
         >
-          {submission ? (
+          {isSiteStaff ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 w-full">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1a4d3e] text-white text-[10px] font-bold">
+                  My Attendance
+                </span>
+                <span className="font-semibold text-[#141a16]">
+                  Showing only your attendance record for {formatDate(date)}.
+                </span>
+              </div>
+              {filteredEmployees[0] && recordByEmp.get(filteredEmployees[0].id)?.status ? (
+                <StatusBadge value={recordByEmp.get(filteredEmployees[0].id)!.status} />
+              ) : (
+                <span className="text-[11px] font-semibold text-[#71716d]">Not marked yet by Site Manager</span>
+              )}
+            </div>
+          ) : submission ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1a4d3e] text-white text-[10px] font-bold">
@@ -365,8 +386,8 @@ export function AttendancePage() {
               <Clock className="w-4 h-4 text-[#71716d] shrink-0" />
               <span>
                 {canMarkAttendance
-                  ? `Mark attendance for ${formatDate(date)} below, then click Submit Attendance to send it to Admin.`
-                  : `Awaiting Site Staff submission for ${formatDate(date)}. Status will appear once submitted.`}
+                  ? `Mark attendance for all employees on ${formatDate(date)} below, then click Submit Attendance to send it to Admin.`
+                  : `Awaiting Site Manager submission for ${formatDate(date)}. Status will appear once submitted.`}
               </span>
             </div>
           )}

@@ -21,7 +21,7 @@ const LOGIN_TOUR_STEPS: TourStep[] = [
     badge: 'Start Here',
     title: '1. Select Your Role',
     description:
-      'Pick Super Admin, Tender Mgr, Accountant, Project Mgr, or Site Staff. Access and demo email auto-fill.',
+      'Pick Super Admin, Tender Mgr, Accountant, Project Mgr, Site Mgr, or Site Staff. Access and demo email auto-fill.',
   },
   {
     selector: '[data-tour="login-role-steps"]',
@@ -76,11 +76,18 @@ const ROLE_OPTIONS = [
     steps: ['1. Open Assigned Projects', '2. Complete Checklist (GREEN)', '3. Track Target vs Actual'],
   },
   {
+    role: 'SITE_MANAGER',
+    label: 'Site Mgr',
+    email: 'site.manager@civilerp.gov.in',
+    summary: 'Full site muster roll access to mark daily attendance for all employees and submit to Admin.',
+    steps: ['1. Open Site Attendance', '2. Mark All Employees', '3. Submit to notify Admin'],
+  },
+  {
     role: 'SITE_STAFF',
     label: 'Site Staff',
     email: 'site.001@civilerp.gov.in',
-    summary: 'Individual employee login assigned per project site (12 sites) for daily attendance & updates.',
-    steps: ['1. Open Site Attendance', '2. Mark Present/Half/Leave', '3. Submit to notify Admin'],
+    summary: 'Individual employee login (12 staff accounts) to view only your own daily & monthly attendance.',
+    steps: ['1. Open Site Attendance', '2. View Your Daily Status', '3. Check Monthly Summary'],
   },
 ];
 

@@ -3,6 +3,7 @@ export type UserRole =
   | 'TENDER_MANAGER'
   | 'ACCOUNTANT'
   | 'PROJECT_MANAGER'
+  | 'SITE_MANAGER'
   | 'SITE_STAFF';
 
 export interface DemoUser {
@@ -46,12 +47,17 @@ const SITE_STAFF_ACCOUNTS: DemoUser[] = [
   { id: 'u-site-12', full_name: 'Sunil Salunkhe', email: 'site.012@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10112', assigned_project_id: 'prj-12', assigned_site_label: 'WO-2026-012 · Thane' },
 ];
 
+const SITE_MANAGER_ACCOUNTS: DemoUser[] = [
+  { id: 'u-sm-1', full_name: 'Harish Deshmukh', email: 'site.manager@civilerp.gov.in', role: 'SITE_MANAGER', phone: '+91 98201 10006' },
+];
+
 const USERS: DemoUser[] = [
   { id: 'u-1', full_name: 'Mahesh Rajgor', email: 'owner@civilerp.gov.in', role: 'SUPER_ADMIN', phone: '+91 98201 10001' },
   { id: 'u-2', full_name: 'Anita Kulkarni', email: 'tender@civilerp.gov.in', role: 'TENDER_MANAGER', phone: '+91 98201 10002' },
   { id: 'u-3', full_name: 'Vikram Joshi', email: 'accounts@civilerp.gov.in', role: 'ACCOUNTANT', phone: '+91 98201 10003' },
   { id: 'u-4', full_name: 'Suresh Patil', email: 'pm.west@civilerp.gov.in', role: 'PROJECT_MANAGER', phone: '+91 98201 10004' },
   { id: 'u-5', full_name: 'Meera Nair', email: 'pm.central@civilerp.gov.in', role: 'PROJECT_MANAGER', phone: '+91 98201 10005' },
+  ...SITE_MANAGER_ACCOUNTS,
   ...SITE_STAFF_ACCOUNTS,
 ];
 
@@ -159,6 +165,7 @@ export interface LocalDb {
   }>;
   employees: Array<{
     id: string;
+    user_id?: string;
     employee_code: string;
     full_name: string;
     designation: string;
@@ -205,6 +212,10 @@ export interface LocalDb {
     severity: string;
     is_read: boolean;
     link?: string;
+    target_roles?: UserRole[];
+    target_user_ids?: string[];
+    project_id?: string;
+    read_by_user_ids?: string[];
   }>;
   auditLogs: Array<{
     id: string;
@@ -451,33 +462,59 @@ function createInitialDb(): LocalDb {
   }
 
   const empDesignations = ['Site Engineer', 'Junior Engineer', 'Foreman', 'Mason', 'Surveyor', 'Safety Officer'];
-  const empNames = [
-    'Arjun Shinde', 'Prakash Jadhav', 'Sanjay Pawar', 'Deepak Mane', 'Nitin More', 'Mahesh Rajgor',
-    'Ganesh Kadam', 'Rahul Bhosale', 'Santosh Kale', 'Vinod Gaikwad', 'Ashok Sawant', 'Manoj Deshpande',
-    'Sunil Salunkhe', 'Vijay Jagtap', 'Amol Gokhale', 'Pravin Kulkarni', 'Sagar Rane', 'Tushar Bane',
+  const extraEmpNames = [
+    'Arjun Shinde', 'Prakash Jadhav', 'Vijay Jagtap', 'Amol Gokhale', 'Pravin Kulkarni', 'Sagar Rane',
   ];
 
   const today = isoOffset(0);
   const employees: LocalDb['employees'] = [];
   const attendance: LocalDb['attendance'] = [];
 
-  empNames.forEach((name, e) => {
-    const p = projects[e % projects.length];
-    const eid = `emp-${e + 1}`;
+  // Ensure every SITE_STAFF login maps 1-to-1 to their own employee record on their assigned site
+  SITE_STAFF_ACCOUNTS.forEach((sa, idx) => {
+    const p = projects.find((pr) => pr.id === sa.assigned_project_id) || projects[idx % projects.length];
+    const eid = `emp-staff-${idx + 1}`;
     employees.push({
       id: eid,
-      employee_code: `EMP-${String(e + 1).padStart(3, '0')}`,
+      user_id: sa.id,
+      employee_code: `EMP-${String(idx + 1).padStart(3, '0')}`,
+      full_name: sa.full_name,
+      designation: empDesignations[idx % empDesignations.length],
+      phone: sa.phone,
+      daily_wage: 950 + (idx % 4) * 200,
+      assigned_project_id: p.id,
+      project_name: p.name,
+      work_order_number: p.work_order_number,
+    });
+    const status = idx % 7 === 0 ? 'HALF_DAY' : 'PRESENT';
+    attendance.push({
+      id: `att-staff-${idx + 1}`,
+      employee_id: eid,
+      project_id: p.id,
+      attendance_date: today,
+      status,
+      check_in_time: '08:45 AM',
+    });
+  });
+
+  extraEmpNames.forEach((name, e) => {
+    const num = SITE_STAFF_ACCOUNTS.length + e + 1;
+    const p = projects[e % projects.length];
+    const eid = `emp-${num}`;
+    employees.push({
+      id: eid,
+      employee_code: `EMP-${String(num).padStart(3, '0')}`,
       full_name: name,
-      designation: empDesignations[e % empDesignations.length],
-      phone: `+91 98765 ${10000 + e}`,
+      designation: empDesignations[num % empDesignations.length],
+      phone: `+91 98765 ${10000 + num}`,
       daily_wage: 850 + (e % 4) * 250,
       assigned_project_id: p.id,
       project_name: p.name,
       work_order_number: p.work_order_number,
     });
-    const status = e % 7 === 0 ? 'ABSENT' : e % 9 === 0 ? 'HALF_DAY' : 'PRESENT';
+    const status = e % 4 === 0 ? 'ABSENT' : e % 3 === 0 ? 'HALF_DAY' : 'PRESENT';
     attendance.push({
-      id: `att-${e + 1}`,
+      id: `att-${num}`,
       employee_id: eid,
       project_id: p.id,
       attendance_date: today,
@@ -522,6 +559,7 @@ function createInitialDb(): LocalDb {
         severity: 'URGENT',
         is_read: false,
         link: '/tenders',
+        target_roles: ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT'],
       },
       {
         id: 'n-2',
@@ -530,6 +568,8 @@ function createInitialDb(): LocalDb {
         severity: 'WARNING',
         is_read: false,
         link: '/projects/prj-2',
+        target_roles: ['SUPER_ADMIN', 'PROJECT_MANAGER', 'SITE_STAFF'],
+        project_id: 'prj-2',
       },
       {
         id: 'n-3',
@@ -538,6 +578,7 @@ function createInitialDb(): LocalDb {
         severity: 'INFO',
         is_read: false,
         link: '/tenders',
+        target_roles: ['SUPER_ADMIN', 'TENDER_MANAGER'],
       },
     ],
     auditLogs: [
@@ -605,6 +646,58 @@ export function loadDb(): LocalDb {
           }
         });
         dirty = true;
+      }
+      // Ensure Site Manager account exists and every SITE_STAFF user has a linked employee record
+      if (parsed.users && !parsed.users.some((u) => u.role === 'SITE_MANAGER')) {
+        const insertIdx = parsed.users.findIndex((u) => u.role === 'SITE_STAFF');
+        if (insertIdx >= 0) {
+          parsed.users.splice(insertIdx, 0, ...SITE_MANAGER_ACCOUNTS);
+        } else {
+          parsed.users.push(...SITE_MANAGER_ACCOUNTS);
+        }
+        dirty = true;
+      }
+      if (parsed.users && parsed.employees) {
+        const todayStr = isoOffset(0);
+        parsed.users
+          .filter((u) => u.role === 'SITE_STAFF')
+          .forEach((sa, idx) => {
+            const existingEmp = parsed.employees.find(
+              (e) => e.user_id === sa.id || e.full_name.trim().toLowerCase() === sa.full_name.trim().toLowerCase()
+            );
+            if (existingEmp) {
+              if (!existingEmp.user_id) {
+                existingEmp.user_id = sa.id;
+                dirty = true;
+              }
+            } else {
+              const p = parsed.projects?.find((pr) => pr.id === sa.assigned_project_id) || parsed.projects?.[0];
+              const eid = `emp-staff-${idx + 1}`;
+              parsed.employees.unshift({
+                id: eid,
+                user_id: sa.id,
+                employee_code: `EMP-S${String(idx + 1).padStart(2, '0')}`,
+                full_name: sa.full_name,
+                designation: 'Site Engineer',
+                phone: sa.phone,
+                daily_wage: 950,
+                assigned_project_id: p?.id || null,
+                project_name: p?.name || null,
+                work_order_number: p?.work_order_number || null,
+              });
+              if (p) {
+                parsed.attendance?.push({
+                  id: `att-staff-${sa.id}-${todayStr}`,
+                  employee_id: eid,
+                  project_id: p.id,
+                  attendance_date: todayStr,
+                  status: 'PRESENT',
+                  check_in_time: '08:45 AM',
+                });
+              }
+              dirty = true;
+            }
+          });
       }
       if (dirty) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       return parsed;
