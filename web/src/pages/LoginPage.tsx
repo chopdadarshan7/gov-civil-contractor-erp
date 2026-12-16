@@ -2,7 +2,18 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, Eye, EyeOff, HardHat, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { api, UserRole } from '../lib/api';
+import { requestGoogleProfile } from '../lib/googleAuth';
+import { Modal } from '../components/Modal';
 import { SpotlightTour, TourStep } from '../components/SpotlightTour';
+
+interface UserAccount {
+  id: string;
+  full_name: string;
+  email: string;
+  role: UserRole;
+  assigned_site_label?: string | null;
+}
 
 const LOGIN_TOUR_STEPS: TourStep[] = [
   {
@@ -67,24 +78,30 @@ const ROLE_OPTIONS = [
   {
     role: 'SITE_STAFF',
     label: 'Site Staff',
-    email: 'site.pune@civilerp.gov.in',
-    summary: 'Site daily work updates and daily employee attendance muster.',
+    email: 'site.001@civilerp.gov.in',
+    summary: 'Individual employee login assigned per project site (12 sites) for daily attendance & updates.',
     steps: ['1. Open Site Attendance', '2. Mark Present/Half/Leave', '3. Submit to notify Admin'],
   },
 ];
 
 export function LoginPage() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const [selectedRole, setSelectedRole] = useState(ROLE_OPTIONS[0].role);
+  const [accounts, setAccounts] = useState<UserAccount[]>([]);
   const [email, setEmail] = useState(ROLE_OPTIONS[0].email);
   const [password, setPassword] = useState('Password@123');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googlePickerOpen, setGooglePickerOpen] = useState(false);
+  const [customGoogleName, setCustomGoogleName] = useState('');
+  const [customGoogleEmail, setCustomGoogleEmail] = useState('');
   const [showGuide, setShowGuide] = useState(false);
 
   useEffect(() => {
+    api<UserAccount[]>('/auth/users').then(setAccounts).catch(() => {});
     if (localStorage.getItem('civil_erp_login_tour_seen') !== '1') {
       const t = setTimeout(() => setShowGuide(true), 250);
       return () => clearTimeout(t);
@@ -97,11 +114,16 @@ export function LoginPage() {
   }
 
   const activeRole = ROLE_OPTIONS.find((r) => r.role === selectedRole) || ROLE_OPTIONS[0];
+  const roleAccounts = accounts.filter((a) => a.role === selectedRole);
 
   function handleRoleSelect(roleCode: string) {
     setSelectedRole(roleCode);
+    const matching = accounts.filter((a) => a.role === roleCode);
     const found = ROLE_OPTIONS.find((r) => r.role === roleCode);
-    if (found) {
+    if (matching.length > 0) {
+      setEmail(matching[0].email);
+      setPassword('Password@123');
+    } else if (found) {
       setEmail(found.email);
       setPassword('Password@123');
     }
@@ -118,6 +140,40 @@ export function LoginPage() {
       setError((err as Error).message || 'Login failed');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function completeGoogleLogin(profile: { email: string; fullName: string; role?: UserRole }) {
+    setError('');
+    setGoogleBusy(true);
+    try {
+      await loginWithGoogle(profile);
+      setGooglePickerOpen(false);
+      navigate('/');
+    } catch (err) {
+      setError((err as Error).message || 'Google sign-in failed');
+    } finally {
+      setGoogleBusy(false);
+    }
+  }
+
+  async function handleGoogleClick() {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim();
+    if (!clientId) {
+      // shortcut: uses local Google account picker when VITE_GOOGLE_CLIENT_ID is unset; set VITE_GOOGLE_CLIENT_ID in .env for live Google OAuth
+      setGooglePickerOpen(true);
+      return;
+    }
+    setError('');
+    setGoogleBusy(true);
+    try {
+      const profile = await requestGoogleProfile(clientId);
+      await loginWithGoogle({ ...profile, role: selectedRole as UserRole });
+      navigate('/');
+    } catch (err) {
+      setError((err as Error).message || 'Google sign-in failed');
+    } finally {
+      setGoogleBusy(false);
     }
   }
 
@@ -237,15 +293,48 @@ export function LoginPage() {
             <button
               data-tour="login-submit"
               type="submit"
-              disabled={busy}
+              disabled={busy || googleBusy}
               className="w-full py-3.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-sm font-bold transition shadow-sm disabled:opacity-50"
             >
               {busy ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
 
-          {/* Role Summary & First Steps Box */}
-          <div data-tour="login-role-steps" className="rounded-2xl bg-[#f4f3ef] border border-[#e7e6e1] p-4 text-xs space-y-2">
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#e7e6e1]" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9c9b96]">or</span>
+            <div className="h-px flex-1 bg-[#e7e6e1]" />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleGoogleClick}
+            disabled={busy || googleBusy}
+            className="w-full py-3 px-4 rounded-full bg-white hover:bg-[#f4f3ef] border border-[#e7e6e1] hover:border-[#141a16]/30 text-[#141a16] text-sm font-semibold flex items-center justify-center gap-2.5 transition shadow-[0_1px_3px_rgba(20,26,22,0.04)] disabled:opacity-50"
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+              />
+            </svg>
+            <span>{googleBusy ? 'Connecting to Google...' : 'Continue with Google'}</span>
+          </button>
+
+          {/* Role Summary, All Accounts in Role & First Steps Box */}
+          <div data-tour="login-role-steps" className="rounded-2xl bg-[#f4f3ef] border border-[#e7e6e1] p-4 text-xs space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="font-bold text-[#141a16]">
                 Selected Role ({activeRole.label})
@@ -258,8 +347,44 @@ export function LoginPage() {
                 Full Flow →
               </button>
             </div>
+
+            {roleAccounts.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold text-[#52524e]">
+                  Select Account ({roleAccounts.length}):
+                </div>
+                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                  {roleAccounts.map((acc) => {
+                    const isSelected = email.toLowerCase() === acc.email.toLowerCase();
+                    return (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => {
+                          setEmail(acc.email);
+                          setPassword('Password@123');
+                        }}
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition text-left ${
+                          isSelected
+                            ? 'bg-[#1a4d3e] text-white border-[#1a4d3e]'
+                            : 'bg-white text-[#141a16] border-[#e7e6e1] hover:border-[#141a16]'
+                        }`}
+                      >
+                        {acc.full_name}
+                        {acc.assigned_site_label && (
+                          <span className={`ml-1 font-medium ${isSelected ? 'text-[#bbf7d0]' : 'text-[#71716d]'}`}>
+                            · {acc.assigned_site_label.split(' · ')[0]}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="text-[#52524e]">
-              Email: <span className="font-bold text-[#141a16]">{activeRole.email}</span>
+              Email: <span className="font-bold text-[#141a16]">{email}</span>
             </div>
             <div className="text-[#71716d]">{activeRole.summary}</div>
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -275,6 +400,96 @@ export function LoginPage() {
           </div>
         </div>
       </div>
+
+      {googlePickerOpen && (
+        <Modal
+          title="Choose a Google account"
+          subtitle="to continue to Civil Contractor ERP"
+          onClose={() => setGooglePickerOpen(false)}
+          maxWidthClass="max-w-md"
+        >
+          <div className="space-y-3">
+            <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              {(accounts.length > 0
+                ? accounts.filter((a) => a.role !== 'SITE_STAFF').concat(accounts.filter((a) => a.role === 'SITE_STAFF').slice(0, 3))
+                : ROLE_OPTIONS.map((r, i) => ({
+                    id: `role-${i}`,
+                    full_name: r.label,
+                    email: r.email,
+                    role: r.role as UserRole,
+                  }))
+              ).map((acc) => (
+                <button
+                  key={acc.id}
+                  type="button"
+                  disabled={googleBusy}
+                  onClick={() =>
+                    completeGoogleLogin({
+                      email: acc.email,
+                      fullName: acc.full_name,
+                      role: acc.role,
+                    })
+                  }
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl border border-[#e7e6e1] hover:bg-[#f4f3ef] hover:border-[#141a16]/25 transition text-left"
+                >
+                  <div className="w-9 h-9 rounded-full bg-[#1a4d3e] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    {acc.full_name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-[#141a16] truncate">{acc.full_name}</div>
+                    <div className="text-[11px] text-[#71716d] truncate">{acc.email}</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-[10px] font-bold shrink-0">
+                    {acc.role.replace(/_/g, ' ')}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!customGoogleEmail.trim()) return;
+                completeGoogleLogin({
+                  email: customGoogleEmail.trim(),
+                  fullName: customGoogleName.trim() || customGoogleEmail.split('@')[0],
+                  role: selectedRole as UserRole,
+                });
+              }}
+              className="pt-3 border-t border-[#e7e6e1] space-y-2.5"
+            >
+              <div className="text-[11px] font-bold text-[#52524e]">Use another Google account ({activeRole.label})</div>
+              <input
+                type="text"
+                value={customGoogleName}
+                onChange={(e) => setCustomGoogleName(e.target.value)}
+                placeholder="Full name (e.g. Darshan Chopda)"
+                className="w-full px-3.5 py-2.5 text-xs bg-[#f4f3ef] border border-[#e7e6e1] rounded-xl text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  required
+                  value={customGoogleEmail}
+                  onChange={(e) => setCustomGoogleEmail(e.target.value)}
+                  placeholder="yourname@gmail.com"
+                  className="flex-1 px-3.5 py-2.5 text-xs bg-[#f4f3ef] border border-[#e7e6e1] rounded-xl text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] focus:bg-white"
+                />
+                <button
+                  type="submit"
+                  disabled={googleBusy}
+                  className="px-4 py-2.5 rounded-xl bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-bold transition shrink-0 disabled:opacity-50"
+                >
+                  Continue
+                </button>
+              </div>
+              <p className="text-[10px] text-[#71716d]">
+                Demo account picker active. Set <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code> in <code className="font-mono">.env</code> for live Google OAuth.
+              </p>
+            </form>
+          </div>
+        </Modal>
+      )}
 
       {showGuide && (
         <SpotlightTour steps={LOGIN_TOUR_STEPS} onClose={closeGuide} />

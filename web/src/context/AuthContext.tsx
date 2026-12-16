@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { api, getToken, setToken, User } from '../lib/api';
+import { api, getToken, setToken, User, UserRole } from '../lib/api';
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (profile: { email: string; fullName: string; role?: UserRole }) => Promise<void>;
   logout: () => void;
 }
 
@@ -39,13 +40,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(data.user);
   }
 
+  async function loginWithGoogle(profile: { email: string; fullName: string; role?: UserRole }) {
+    const data = await api<{ token: string; user: User }>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(profile),
+    });
+    sessionStorage.setItem('civil_erp_just_logged_in', '1');
+    setToken(data.token);
+    setUser(data.user);
+  }
+
   function logout() {
     setToken(null);
     setUser(null);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, logout }}>
       {children}
     </AuthContext.Provider>
   );

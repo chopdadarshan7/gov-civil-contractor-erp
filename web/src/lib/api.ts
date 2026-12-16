@@ -63,6 +63,14 @@ function getScopedProjects(db: ReturnType<typeof loadDb>, user: User | null) {
   );
 }
 
+function getScopedEmployees(db: ReturnType<typeof loadDb>, user: User | null) {
+  if (!user || !['PROJECT_MANAGER', 'SITE_STAFF'].includes(user.role)) {
+    return db.employees;
+  }
+  const scopedIds = new Set(getScopedProjects(db, user).map((p) => p.id));
+  return db.employees.filter((e) => e.assigned_project_id && scopedIds.has(e.assigned_project_id));
+}
+
 function computeChecklistHealth(db: ReturnType<typeof loadDb>, projectId: string) {
   const req = db.checklists.filter((c) => c.project_id === projectId && c.is_required);
   const done = req.filter((c) => c.status === 'COMPLETED').length;
@@ -90,7 +98,12 @@ export async function api<T = unknown>(
 
   // --- AUTH ---
   if (pathname === '/auth/login' && method === 'POST') {
-    const email = String(body.email || '').toLowerCase();
+    const rawEmail = String(body.email || '').trim().toLowerCase();
+    const aliasMap: Record<string, string> = {
+      'site.pune@civilerp.gov.in': 'site.001@civilerp.gov.in',
+      'site.nashik@civilerp.gov.in': 'site.002@civilerp.gov.in',
+    };
+    const email = aliasMap[rawEmail] || rawEmail;
     const found = db.users.find((u) => u.email.toLowerCase() === email);
     if (!found || !body.password) {
       throw new Error('Invalid credentials');
@@ -105,6 +118,41 @@ export async function api<T = unknown>(
     localStorage.setItem(USER_KEY, JSON.stringify(authUser));
     setToken(token);
     addAudit('USER_LOGIN', 'USER', { email });
+    return { token, user: authUser } as T;
+  }
+
+  if (pathname === '/auth/google' && method === 'POST') {
+    const email = String(body.email || '').trim().toLowerCase();
+    const fullName = String(body.fullName || '').trim();
+    if (!email || !email.includes('@') || !fullName) {
+      throw new Error('Valid Google account email and name are required');
+    }
+    const validRoles: UserRole[] = ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT', 'PROJECT_MANAGER', 'SITE_STAFF'];
+    const requestedRole: UserRole = validRoles.includes(body.role) ? body.role : 'SUPER_ADMIN';
+
+    let found = db.users.find((u) => u.email.toLowerCase() === email);
+    if (!found) {
+      found = {
+        id: `u-google-${Date.now()}`,
+        full_name: fullName,
+        email,
+        role: requestedRole,
+        phone: '',
+      };
+      db.users.push(found);
+      saveDb(db);
+    }
+
+    const authUser: User = {
+      id: found.id,
+      email: found.email,
+      fullName: found.full_name,
+      role: found.role,
+    };
+    const token = `google-token-${found.id}`;
+    localStorage.setItem(USER_KEY, JSON.stringify(authUser));
+    setToken(token);
+    addAudit('USER_GOOGLE_LOGIN', 'USER', { email });
     return { token, user: authUser } as T;
   }
 
@@ -157,7 +205,7 @@ export async function api<T = unknown>(
         incompleteChecklistProjects: siteStatuses.filter((s) => s.checklist_health !== 'GREEN').length,
         presentToday: todayAtt.filter((a) => a.status === 'PRESENT').length,
         markedToday: todayAtt.length,
-        totalEmployees: db.employees.length,
+        totalEmployees: getScopedEmployees(db, user).length,
       },
       latestAttendanceSubmission:
         db.attendanceSubmissions.find((s) => s.attendance_date === today) ||
@@ -194,6 +242,9 @@ export async function api<T = unknown>(
   }
 
   if (pathname === '/tenders' && method === 'POST') {
+    if (user?.role !== 'TENDER_MANAGER') {
+      throw new Error('Only Tender Manager can enter new tenders');
+    }
     const mgr = db.users.find((u) => u.id === body.assignedManagerId);
     const created = {
       id: `tnd-${Date.now()}`,
@@ -205,14 +256,15 @@ export async function api<T = unknown>(
       estimated_value: String(body.estimatedValue),
       quotation_amount: String(body.quotationAmount),
       emd_amount: String(body.emdAmount),
-      emd_status: 'PENDING',
+      emd_number: String(body.emdNumber || `EMD-DD-2026-${Math.floor(100 + Math.random() * 899)}`),
+      emd_status: String(body.emdStatus || 'PAID'),
       submission_deadline: body.submissionDeadline,
       technical_bid_status: 'PENDING',
       financial_bid_status: 'PENDING',
       status: 'SUBMITTED',
-      assigned_manager_id: body.assignedManagerId || null,
-      assigned_manager_name: mgr?.full_name || null,
-      total_expenses: '0',
+      assigned_manager_id: body.assignedManagerId || user?.id || null,
+      assigned_manager_name: mgr?.full_name || user?.fullName || null,
+      total_expenses: String(body.totalExpenses || 0),
       requirements_notes: body.requirementsNotes,
       project_id: null,
       work_order_number: null,
@@ -220,12 +272,20 @@ export async function api<T = unknown>(
     };
     db.tenders.unshift(created);
     saveDb(db);
-    addAudit('TENDER_CREATED', 'TENDER', { tenderNumber: body.tenderNumber });
+    addAudit('TENDER_CREATED', 'TENDER', {
+      tenderNumber: body.tenderNumber,
+      emdNumber: created.emd_number,
+      emdAmount: created.emd_amount,
+      expenses: created.total_expenses,
+    });
     return created as T;
   }
 
   const tenderAwardMatch = pathname.match(/^\/tenders\/([^/]+)\/award$/);
   if (tenderAwardMatch && method === 'POST') {
+    if (user?.role !== 'TENDER_MANAGER') {
+      throw new Error('Only Tender Manager can award tenders to work orders');
+    }
     const t = db.tenders.find((x) => x.id === tenderAwardMatch[1]);
     if (!t) throw new Error('Tender not found');
     const pid = `prj-${Date.now()}`;
@@ -266,10 +326,48 @@ export async function api<T = unknown>(
   if (tenderPatchMatch && method === 'PATCH') {
     const t = db.tenders.find((x) => x.id === tenderPatchMatch[1]);
     if (!t) throw new Error('Tender not found');
-    if (body.emdStatus !== undefined) t.emd_status = body.emdStatus;
-    if (body.status !== undefined) t.status = body.status;
+
+    const onlyEmdRefund =
+      Object.keys(body).length === 1 && body.emdStatus !== undefined;
+    if (onlyEmdRefund) {
+      if (!['TENDER_MANAGER', 'ACCOUNTANT'].includes(user?.role || '')) {
+        throw new Error('Only Tender Manager or Accountant can update EMD refund status');
+      }
+    } else if (user?.role !== 'TENDER_MANAGER') {
+      throw new Error('Only Tender Manager can update tender process & expenses');
+    }
+
+    if (body.emdNumber !== undefined) t.emd_number = String(body.emdNumber);
+    if (body.emdAmount !== undefined) t.emd_amount = String(body.emdAmount);
+    if (body.totalExpenses !== undefined) t.total_expenses = String(body.totalExpenses);
+    if (body.technicalBidStatus !== undefined) t.technical_bid_status = String(body.technicalBidStatus);
+    if (body.financialBidStatus !== undefined) t.financial_bid_status = String(body.financialBidStatus);
+    if (body.emdStatus !== undefined) t.emd_status = String(body.emdStatus);
+    if (body.status !== undefined) {
+      t.status = String(body.status);
+      // When lost/rejected in Technical or Financial bid, keep EMD pending for refund until explicitly refunded
+      if (
+        t.status === 'REJECTED' &&
+        body.emdStatus === undefined &&
+        !['REFUNDED', 'FORFEITED'].includes(t.emd_status)
+      ) {
+        t.emd_status = 'REFUND_REQUESTED';
+        db.notifications.unshift({
+          id: `n-emd-${Date.now()}`,
+          title: `EMD Refund Pending (${t.tender_number})`,
+          message: `Tender not awarded. EMD No ${t.emd_number} (${formatINR(t.emd_amount)}) is pending refund.`,
+          severity: 'URGENT',
+          is_read: false,
+          link: '/tenders',
+        });
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('civil-erp-notifications-updated'));
+        }
+      }
+    }
+
     saveDb(db);
-    addAudit('TENDER_UPDATED', 'TENDER', body);
+    addAudit('TENDER_UPDATED', 'TENDER', { tenderNumber: t.tender_number, ...body });
     return t as T;
   }
 
@@ -299,8 +397,22 @@ export async function api<T = unknown>(
     const item = db.checklists.find((c) => c.id === checklistMatch[2] && c.project_id === checklistMatch[1]);
     if (!item) throw new Error('Checklist item not found');
     if (body.status) item.status = body.status;
+    if (body.assignedTo !== undefined) {
+      const assignee =
+        db.users.find((u) => u.id === body.assignedTo) ||
+        db.employees.find((e) => e.id === body.assignedTo);
+      item.assigned_to = assignee?.id || null;
+      item.assignee_name = assignee?.full_name || null;
+      addAudit('TASK_ASSIGNED', 'CHECKLIST', {
+        itemId: item.id,
+        title: item.title,
+        assignee: item.assignee_name || 'Unassigned',
+      });
+    }
     saveDb(db);
-    addAudit('CHECKLIST_UPDATED', 'CHECKLIST', { itemId: item.id, status: item.status });
+    if (body.status) {
+      addAudit('CHECKLIST_UPDATED', 'CHECKLIST', { itemId: item.id, status: item.status });
+    }
     return item as T;
   }
 
@@ -341,7 +453,12 @@ export async function api<T = unknown>(
       monthlyTargets: db.monthlyTargets.filter((m) => m.project_id === pid),
       bills: db.bills.filter((b) => b.project_id === pid),
       expenses: db.expenses.filter((e) => e.project_id === pid),
-      assignments: [],
+      assignees: [
+        ...db.users.map((u) => ({ id: u.id, name: `${u.full_name} (${u.role.replace(/_/g, ' ')})` })),
+        ...db.employees
+          .filter((e) => e.assigned_project_id === pid)
+          .map((e) => ({ id: e.id, name: `${e.full_name} (${e.designation})` })),
+      ],
       documents: db.documents.filter((d) => d.entity_type === 'PROJECT' && d.entity_id === pid),
     } as T;
   }
@@ -352,6 +469,11 @@ export async function api<T = unknown>(
     if (body.completionCertificateStatus) p.completion_certificate_status = body.completionCertificateStatus;
     if (body.status) p.status = body.status;
     saveDb(db);
+    addAudit('PROJECT_UPDATED', 'PROJECT', {
+      workOrderNumber: p.work_order_number,
+      status: p.status,
+      completionCertificateStatus: p.completion_certificate_status,
+    });
     return p as T;
   }
 
@@ -376,10 +498,14 @@ export async function api<T = unknown>(
   }
 
   if (pathname === '/finance/bills' && method === 'GET') {
-    return db.bills as T;
+    const scopedIds = new Set(getScopedProjects(db, user).map((p) => p.id));
+    return db.bills.filter((b) => scopedIds.has(b.project_id)) as T;
   }
 
   if (pathname === '/finance/bills' && method === 'POST') {
+    if (!['ACCOUNTANT', 'SUPER_ADMIN'].includes(user?.role || '')) {
+      throw new Error('Only Accountant or Super Admin can generate bills');
+    }
     const p = db.projects.find((pr) => pr.id === body.projectId);
     const bill = {
       id: `bill-${Date.now()}`,
@@ -401,22 +527,51 @@ export async function api<T = unknown>(
 
   const billPatchMatch = pathname.match(/^\/finance\/bills\/([^/]+)$/);
   if (billPatchMatch && method === 'PATCH') {
+    if (!['ACCOUNTANT', 'SUPER_ADMIN'].includes(user?.role || '')) {
+      throw new Error('Only Accountant or Super Admin can update received payments');
+    }
     const b = db.bills.find((x) => x.id === billPatchMatch[1]);
     if (!b) throw new Error('Bill not found');
-    if (body.status) b.status = body.status;
-    if (body.paidAmount !== undefined) b.paid_amount = String(body.paidAmount);
+    if (body.paidAmount !== undefined) {
+      b.paid_amount = String(Math.max(0, Number(body.paidAmount)));
+      if (Number(b.paid_amount) >= Number(b.amount)) {
+        b.status = 'PAID';
+      } else if (body.status) {
+        b.status = body.status;
+      }
+    } else if (body.status) {
+      b.status = body.status;
+    }
+
+    const proj = db.projects.find((p) => p.id === b.project_id);
+    if (proj && Number(proj.contract_amount) > 0) {
+      const projPaid = db.bills
+        .filter((x) => x.project_id === proj.id)
+        .reduce((acc, x) => acc + Number(x.paid_amount || 0), 0);
+      if (projPaid > 0) {
+        proj.financial_progress = String(
+          Math.min(100, Math.round((projPaid / Number(proj.contract_amount)) * 100))
+        );
+      }
+    }
+
     saveDb(db);
-    addAudit('BILL_UPDATED', 'BILL', { billNumber: b.bill_number, status: b.status });
+    addAudit('PAYMENT_UPDATED', 'BILL', {
+      billNumber: b.bill_number,
+      paidAmount: b.paid_amount,
+      status: b.status,
+    });
     return b as T;
   }
 
   if (pathname === '/finance/expenses') {
-    return db.expenses as T;
+    const scopedIds = new Set(getScopedProjects(db, user).map((p) => p.id));
+    return db.expenses.filter((ex) => scopedIds.has(ex.project_id)) as T;
   }
 
   // --- ATTENDANCE ---
   if (pathname === '/attendance/employees' && method === 'GET') {
-    return db.employees as T;
+    return getScopedEmployees(db, user) as T;
   }
 
   if (pathname === '/attendance/employees' && method === 'POST') {
@@ -440,7 +595,8 @@ export async function api<T = unknown>(
 
   if (pathname === '/attendance' && method === 'GET') {
     const date = params.get('date') || new Date().toISOString().slice(0, 10);
-    return db.attendance.filter((a) => a.attendance_date === date) as T;
+    const scopedEmpIds = new Set(getScopedEmployees(db, user).map((e) => e.id));
+    return db.attendance.filter((a) => a.attendance_date === date && scopedEmpIds.has(a.employee_id)) as T;
   }
 
   if (pathname === '/attendance/submission' && method === 'GET') {
@@ -503,6 +659,7 @@ export async function api<T = unknown>(
       message: `Submitted by ${submission.submitted_by_name}: ${presentCount} Present, ${halfCount} Half, ${absentCount} Absent, ${leaveCount} Leave.`,
       severity: 'INFO',
       is_read: false,
+      link: '/attendance',
     });
 
     saveDb(db);
@@ -543,7 +700,7 @@ export async function api<T = unknown>(
 
   if (pathname === '/attendance/monthly-summary') {
     const month = params.get('month') || new Date().toISOString().slice(0, 7);
-    return db.employees.map((e) => {
+    return getScopedEmployees(db, user).map((e) => {
       const recs = db.attendance.filter((a) => a.employee_id === e.id && a.attendance_date.startsWith(month));
       return {
         employee_id: e.id,
@@ -587,6 +744,16 @@ export async function api<T = unknown>(
     db.documents.unshift(doc);
     saveDb(db);
     return doc as T;
+  }
+
+  const docDeleteMatch = pathname.match(/^\/documents\/([^/]+)$/);
+  if (docDeleteMatch && method === 'DELETE') {
+    const idx = db.documents.findIndex((d) => d.id === docDeleteMatch[1]);
+    if (idx === -1) throw new Error('Document not found');
+    const [removed] = db.documents.splice(idx, 1);
+    saveDb(db);
+    addAudit('DOCUMENT_DELETED', 'DOCUMENT', { fileName: removed.file_name, docType: removed.doc_type });
+    return { ok: true } as T;
   }
 
   // --- REPORTS / NOTIFICATIONS / AUDIT ---
@@ -638,8 +805,19 @@ export function downloadExport(type: 'tenders' | 'projects' | 'finance', format:
   let rows: string[][] = [];
   if (type === 'tenders') {
     rows = [
-      ['Tender No', 'Title', 'Department', 'Location', 'Quotation', 'EMD', 'EMD Status', 'Status'],
-      ...db.tenders.map((t) => [t.tender_number, t.title, t.department, t.location, t.quotation_amount, t.emd_amount, t.emd_status, t.status]),
+      ['Tender No', 'Title', 'Department', 'Location', 'Quotation', 'EMD No', 'EMD Amount', 'Expenses', 'EMD Status', 'Status'],
+      ...db.tenders.map((t) => [
+        t.tender_number,
+        t.title,
+        t.department,
+        t.location,
+        t.quotation_amount,
+        t.emd_number,
+        t.emd_amount,
+        t.total_expenses,
+        t.emd_status,
+        t.status,
+      ]),
     ];
   } else if (type === 'finance') {
     rows = [

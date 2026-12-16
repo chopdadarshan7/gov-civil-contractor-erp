@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Award, Download, Search } from 'lucide-react';
+import { Plus, Award, Download, Search, CheckCircle2, Clock, SlidersHorizontal } from 'lucide-react';
 import { api, downloadExport, formatDate, formatINR } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
 import { Modal } from '../components/Modal';
@@ -16,6 +16,7 @@ interface Tender {
   estimated_value: string;
   quotation_amount: string;
   emd_amount: string;
+  emd_number: string;
   emd_status: string;
   submission_deadline: string;
   technical_bid_status: string;
@@ -91,8 +92,11 @@ const NOTE_PRESETS = [
 export function TendersPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
-  const canEdit = user && ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT'].includes(user.role);
+  // Only Tender Manager can register tenders, enter expenses, and advance bid steps.
+  const isTenderManager = user?.role === 'TENDER_MANAGER';
+  const canRefundEmd = Boolean(user && ['TENDER_MANAGER', 'ACCOUNTANT'].includes(user.role));
   const [tenders, setTenders] = useState<Tender[]>([]);
+  const [allTenders, setAllTenders] = useState<Tender[]>([]);
   const [users, setUsers] = useState<UserOption[]>([]);
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
 
@@ -105,6 +109,13 @@ export function TendersPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [emdFilter, setEmdFilter] = useState('');
   const [showCreate, setShowCreate] = useState(false);
+  const [processTender, setProcessTender] = useState<Tender | null>(null);
+  const [processForm, setProcessForm] = useState({
+    emdNumber: '',
+    emdAmount: '',
+    emdStatus: 'PAID',
+    totalExpenses: '0',
+  });
   const [awardTender, setAwardTender] = useState<Tender | null>(null);
   const [error, setError] = useState('');
 
@@ -119,21 +130,36 @@ export function TendersPage() {
     estimatedValue: '100000000',
     quotationAmount: '96000000',
     emdAmount: '2000000',
+    emdNumber: '',
+    emdStatus: 'PAID',
+    totalExpenses: '25000',
     submissionDeadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
     assignedManagerId: '',
     requirementsNotes: NOTE_PRESETS[0],
   });
 
   function openCreateModal() {
-    const nextNum = `TND-2026-${String(tenders.length + 1).padStart(3, '0')}`;
+    const seq = allTenders.length + 1;
+    const nextNum = `TND-2026-${String(seq).padStart(3, '0')}`;
     const defaultMgr = users.find((u) => u.role === 'TENDER_MANAGER')?.id || '';
     setForm((prev) => ({
       ...prev,
       tenderNumber: nextNum,
+      emdNumber: `EMD-DD-2026-${String(seq + 100)}`,
       title: `${CITIES[0]} ${TITLE_SUGGESTIONS[prev.category][0]}`,
       assignedManagerId: prev.assignedManagerId || defaultMgr,
     }));
     setShowCreate(true);
+  }
+
+  function openProcessModal(t: Tender) {
+    setProcessTender(t);
+    setProcessForm({
+      emdNumber: t.emd_number || '',
+      emdAmount: t.emd_amount || '0',
+      emdStatus: t.emd_status || 'PAID',
+      totalExpenses: t.total_expenses || '0',
+    });
   }
 
   const [awardForm, setAwardForm] = useState({
@@ -150,8 +176,12 @@ export function TendersPage() {
     if (search) params.set('search', search);
     if (statusFilter) params.set('status', statusFilter);
     if (emdFilter) params.set('emdStatus', emdFilter);
-    const data = await api<Tender[]>(`/tenders?${params.toString()}`);
-    setTenders(data);
+    const [filtered, full] = await Promise.all([
+      api<Tender[]>(`/tenders?${params.toString()}`),
+      api<Tender[]>('/tenders'),
+    ]);
+    setTenders(filtered);
+    setAllTenders(full);
   }
 
   useEffect(() => {
@@ -176,6 +206,9 @@ export function TendersPage() {
           estimatedValue: Number(form.estimatedValue),
           quotationAmount: Number(form.quotationAmount),
           emdAmount: Number(form.emdAmount),
+          emdNumber: form.emdNumber,
+          emdStatus: form.emdStatus,
+          totalExpenses: Number(form.totalExpenses || 0),
           submissionDeadline: form.submissionDeadline,
           assignedManagerId: form.assignedManagerId || null,
           requirementsNotes: form.requirementsNotes,
@@ -190,12 +223,33 @@ export function TendersPage() {
 
   async function updateTenderField(id: string, patch: Record<string, string>) {
     try {
-      await api(`/tenders/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+      const updated = await api<Tender>(`/tenders/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+      if (processTender && processTender.id === id) {
+        setProcessTender(updated);
+      }
       await load();
     } catch (err) {
       setError((err as Error).message);
     }
   }
+
+  async function saveProcessDetails(e: React.FormEvent) {
+    e.preventDefault();
+    if (!processTender) return;
+    await updateTenderField(processTender.id, {
+      emdNumber: processForm.emdNumber,
+      emdAmount: processForm.emdAmount,
+      emdStatus: processForm.emdStatus,
+      totalExpenses: processForm.totalExpenses,
+    });
+  }
+
+  const pendingRefundTenders = allTenders.filter(
+    (t) =>
+      t.emd_status === 'REFUND_REQUESTED' ||
+      (t.status === 'REJECTED' && !['REFUNDED', 'FORFEITED'].includes(t.emd_status))
+  );
+  const pendingRefundTotal = pendingRefundTenders.reduce((acc, t) => acc + Number(t.emd_amount || 0), 0);
 
   async function handleAward(e: React.FormEvent) {
     e.preventDefault();
@@ -281,7 +335,7 @@ export function TendersPage() {
           >
             <Download className="w-3.5 h-3.5" /> PDF
           </button>
-          {canEdit && (
+          {isTenderManager && (
             <button
               onClick={openCreateModal}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold transition"
@@ -291,6 +345,53 @@ export function TendersPage() {
           )}
         </div>
       </div>
+
+      {!isTenderManager && (
+        <div className="shrink-0 px-4 py-2 rounded-2xl bg-white border border-[#e7e6e1] text-[11px] font-medium text-[#71716d]">
+          Read-only view · Only <strong className="text-[#141a16]">Tender Manager</strong> can enter new tenders, tender expenses, and Technical/Financial bid steps.
+        </div>
+      )}
+
+      {/* Pending EMD Refunds Tracker (shows lost/rejected EMD number & amount until refunded) */}
+      {pendingRefundTenders.length > 0 && (
+        <div className="shrink-0 scandi-card p-3.5 border-[#fde68a] bg-[#fef3c7]/35 space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#92400e]">
+              <Clock className="w-4 h-4 shrink-0" />
+              <span>Pending EMD Refunds ({pendingRefundTenders.length})</span>
+              <span className="px-2 py-0.5 rounded-full bg-white border border-[#fde68a] text-[#141a16]">
+                {formatINR(pendingRefundTotal)} awaiting refund
+              </span>
+            </div>
+            <span className="text-[11px] text-[#92400e]">Visible until marked Refunded</span>
+          </div>
+          <div className="flex flex-wrap gap-2 max-h-24 overflow-y-auto">
+            {pendingRefundTenders.map((pt) => (
+              <div
+                key={pt.id}
+                className="flex items-center gap-2.5 bg-white border border-[#fde68a] rounded-2xl px-3 py-1.5 text-xs"
+              >
+                <div>
+                  <span className="font-bold text-[#141a16]">{pt.tender_number}</span>
+                  <span className="text-[#71716d] mx-1.5">·</span>
+                  <span className="font-semibold text-[#92400e]">{pt.emd_number}</span>
+                  <span className="text-[#71716d] mx-1.5">·</span>
+                  <span className="font-bold text-[#141a16]">{formatINR(pt.emd_amount)}</span>
+                </div>
+                {canRefundEmd && (
+                  <button
+                    type="button"
+                    onClick={() => updateTenderField(pt.id, { emdStatus: 'REFUNDED' })}
+                    className="px-2.5 py-0.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-[10px] font-bold transition"
+                  >
+                    Mark Refunded
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-2xl">{error}</div>}
 
@@ -322,50 +423,53 @@ export function TendersPage() {
                 </td>
                 <td className="px-4 py-3">
                   <div className="font-semibold text-[#141a16]">{formatINR(t.quotation_amount)}</div>
-                  <div className="text-[11px] text-[#71716d]">EMD: {formatINR(t.emd_amount)}</div>
+                  <div className="text-[11px] text-[#71716d]">
+                    EMD: {formatINR(t.emd_amount)} · <span className="font-semibold text-[#141a16]">{t.emd_number}</span>
+                  </div>
+                  <div className="text-[11px] text-[#71716d]">
+                    Expense: <span className="font-semibold text-[#141a16]">{formatINR(t.total_expenses)}</span>
+                  </div>
                 </td>
                 <td className="px-4 py-3">
-                  {canEdit ? (
-                    <select
-                      value={t.emd_status}
-                      onChange={(e) => updateTenderField(t.id, { emdStatus: e.target.value })}
-                      className="text-xs font-semibold text-[#141a16] border border-[#e7e6e1] rounded-xl px-2.5 py-1.5 bg-[#f9f8f5]"
-                    >
-                      <option value="PENDING">PENDING</option>
-                      <option value="PAID">PAID</option>
-                      <option value="REFUND_REQUESTED">REFUND REQUESTED</option>
-                      <option value="REFUNDED">REFUNDED</option>
-                      <option value="FORFEITED">FORFEITED</option>
-                    </select>
-                  ) : (
-                    <StatusBadge value={t.emd_status} />
-                  )}
+                  <StatusBadge value={t.emd_status} />
                 </td>
                 <td className="px-4 py-3 space-y-1">
-                  <div className="text-[11px]">Tech: <StatusBadge value={t.technical_bid_status} /></div>
-                  <div className="text-[11px]">Fin: <StatusBadge value={t.financial_bid_status} /></div>
+                  <div className="text-[11px]">1. Tech: <StatusBadge value={t.technical_bid_status} /></div>
+                  <div className="text-[11px]">2. Fin: <StatusBadge value={t.financial_bid_status} /></div>
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge value={t.status} />
                   {t.work_order_number && (
-                    <div className="text-[11px] text-emerald-700 font-semibold mt-1">{t.work_order_number}</div>
+                    <div className="text-[11px] text-[#1a4d3e] font-semibold mt-1">{t.work_order_number}</div>
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  {!t.project_id && canEdit && t.status !== 'REJECTED' && (
-                    <button
-                      onClick={() => {
-                        setAwardTender(t);
-                        setAwardForm({
-                          ...awardForm,
-                          workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
-                          contractAmount: t.quotation_amount,
-                        });
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold"
-                    >
-                      <Award className="w-3.5 h-3.5" /> Award WO
-                    </button>
+                  {isTenderManager && !t.project_id && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openProcessModal(t)}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141a16] hover:bg-[#1a4d3e] text-white text-[11px] font-semibold transition"
+                      >
+                        <SlidersHorizontal className="w-3 h-3" /> Steps
+                      </button>
+                      {t.status === 'FINANCIAL_OPENED' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAwardTender(t);
+                            setAwardForm({
+                              ...awardForm,
+                              workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
+                              contractAmount: t.quotation_amount,
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-[11px] font-semibold transition"
+                        >
+                          <Award className="w-3.5 h-3.5" /> Award WO
+                        </button>
+                      )}
+                    </div>
                   )}
                 </td>
               </tr>
@@ -554,6 +658,40 @@ export function TendersPage() {
               </div>
             </div>
 
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">EMD Number (DD/BG/UTR)</label>
+                <input
+                  placeholder="EMD-DD-2026-125"
+                  required
+                  value={form.emdNumber}
+                  onChange={(e) => setForm({ ...form, emdNumber: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">EMD Status</label>
+                <select
+                  value={form.emdStatus}
+                  onChange={(e) => setForm({ ...form, emdStatus: e.target.value })}
+                  className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                >
+                  <option value="PAID">EMD Paid</option>
+                  <option value="PENDING">EMD Pending</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Tender Expense (INR)</label>
+                <input
+                  type="number"
+                  placeholder="25000"
+                  value={form.totalExpenses}
+                  onChange={(e) => setForm({ ...form, totalExpenses: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Submission Deadline</label>
@@ -621,6 +759,169 @@ export function TendersPage() {
               </button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {/* Step-by-Step Tender Process Modal (EMD, Expenses, Technical Bid -> Financial Bid -> Outcome) */}
+      {processTender && (
+        <Modal
+          title={`Tender Process · ${processTender.tender_number}`}
+          subtitle={processTender.title}
+          onClose={() => setProcessTender(null)}
+          maxWidthClass="max-w-lg"
+        >
+          <div className="space-y-4">
+            {/* Step 1: EMD & Tender Expenses */}
+            <form onSubmit={saveProcessDetails} className="p-4 rounded-2xl bg-[#f9f8f5] border border-[#e7e6e1] space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-[#141a16]">Step 1 · EMD &amp; Tender Expenses</span>
+                <StatusBadge value={processTender.emd_status} />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#71716d] mb-1">EMD Number</label>
+                  <input
+                    required
+                    value={processForm.emdNumber}
+                    onChange={(e) => setProcessForm({ ...processForm, emdNumber: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-semibold text-[#141a16] bg-white border border-[#e7e6e1] rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#71716d] mb-1">EMD Amount (INR)</label>
+                  <input
+                    type="number"
+                    required
+                    value={processForm.emdAmount}
+                    onChange={(e) => setProcessForm({ ...processForm, emdAmount: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-semibold text-[#141a16] bg-white border border-[#e7e6e1] rounded-xl"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#71716d] mb-1">EMD Status</label>
+                  <select
+                    value={processForm.emdStatus}
+                    onChange={(e) => setProcessForm({ ...processForm, emdStatus: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-semibold text-[#141a16] bg-white border border-[#e7e6e1] rounded-xl"
+                  >
+                    <option value="PENDING">PENDING</option>
+                    <option value="PAID">PAID</option>
+                    <option value="REFUND_REQUESTED">REFUND PENDING</option>
+                    <option value="REFUNDED">REFUNDED</option>
+                    <option value="FORFEITED">FORFEITED</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#71716d] mb-1">Tender Expense (INR)</label>
+                  <input
+                    type="number"
+                    value={processForm.totalExpenses}
+                    onChange={(e) => setProcessForm({ ...processForm, totalExpenses: e.target.value })}
+                    className="w-full px-3 py-2 text-xs font-semibold text-[#141a16] bg-white border border-[#e7e6e1] rounded-xl"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 rounded-full bg-[#141a16] hover:bg-[#1a4d3e] text-white text-[11px] font-bold transition"
+                >
+                  Save EMD &amp; Expense
+                </button>
+              </div>
+            </form>
+
+            {/* Step 2: Technical Bid */}
+            <div className="p-4 rounded-2xl bg-[#f9f8f5] border border-[#e7e6e1] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold text-[#141a16]">Step 2 · Technical Bid Opening</div>
+                <div className="text-[11px] text-[#71716d] mt-0.5">
+                  Current: <StatusBadge value={processTender.technical_bid_status} />
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateTenderField(processTender.id, {
+                      technicalBidStatus: 'QUALIFIED',
+                      status: 'TECHNICAL_OPENED',
+                    })
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-[11px] font-bold transition"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Qualified (Open)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateTenderField(processTender.id, {
+                      technicalBidStatus: 'DISQUALIFIED',
+                      status: 'REJECTED',
+                    })
+                  }
+                  className="px-3 py-1.5 rounded-full bg-[#fee2e2] hover:bg-[#dc2626] text-[#991b1b] hover:text-white text-[11px] font-bold transition"
+                >
+                  Disqualified
+                </button>
+              </div>
+            </div>
+
+            {/* Step 3: Financial Bid */}
+            <div className="p-4 rounded-2xl bg-[#f9f8f5] border border-[#e7e6e1] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div className="text-xs font-bold text-[#141a16]">Step 3 · Financial Bid Opening &amp; Result</div>
+                <div className="text-[11px] text-[#71716d] mt-0.5">
+                  Financial: <StatusBadge value={processTender.financial_bid_status} /> · Overall:{' '}
+                  <StatusBadge value={processTender.status} />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  disabled={processTender.technical_bid_status !== 'QUALIFIED'}
+                  onClick={() =>
+                    updateTenderField(processTender.id, {
+                      financialBidStatus: 'OPENED',
+                      status: 'FINANCIAL_OPENED',
+                    })
+                  }
+                  className="px-3 py-1.5 rounded-full bg-[#141a16] hover:bg-[#1a4d3e] text-white text-[11px] font-bold transition disabled:opacity-40"
+                >
+                  Open Financial Bid
+                </button>
+                <button
+                  type="button"
+                  disabled={processTender.technical_bid_status !== 'QUALIFIED'}
+                  onClick={() => {
+                    const target = processTender;
+                    setProcessTender(null);
+                    setAwardTender(target);
+                    setAwardForm({
+                      ...awardForm,
+                      workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
+                      contractAmount: target.quotation_amount,
+                    });
+                  }}
+                  className="px-3 py-1.5 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition disabled:opacity-40"
+                >
+                  Won (Award WO)
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateTenderField(processTender.id, {
+                      financialBidStatus: 'NOT_L1',
+                      status: 'REJECTED',
+                    })
+                  }
+                  className="px-3 py-1.5 rounded-full bg-[#fee2e2] hover:bg-[#dc2626] text-[#991b1b] hover:text-white text-[11px] font-bold transition"
+                >
+                  Not Won (EMD Refund Pending)
+                </button>
+              </div>
+            </div>
+          </div>
         </Modal>
       )}
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, AlertCircle, Upload, Download } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, AlertCircle, Upload, Download, Lock, Trash2 } from 'lucide-react';
 import { api, formatDate, formatINR } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
 
@@ -69,6 +69,7 @@ interface ProjectDetail {
     amount: string;
     expense_date: string;
   }>;
+  assignees: Array<{ id: string; name: string }>;
   documents: Array<{
     id: string;
     doc_type: string;
@@ -95,6 +96,7 @@ export function ProjectDetailPage() {
   });
 
   const [docType, setDocType] = useState('CONTRACT_AGREEMENT');
+  const [confirmDeleteDocId, setConfirmDeleteDocId] = useState<string | null>(null);
 
   async function load() {
     if (!id) return;
@@ -113,6 +115,24 @@ export function ProjectDetailPage() {
     await api(`/projects/${id}/checklists/${itemId}`, {
       method: 'PATCH',
       body: JSON.stringify({ status: nextStatus }),
+    });
+    await load();
+  }
+
+  async function assignChecklistItem(itemId: string, assignedTo: string) {
+    if (!id) return;
+    await api(`/projects/${id}/checklists/${itemId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ assignedTo }),
+    });
+    await load();
+  }
+
+  async function closeProject() {
+    if (!id) return;
+    await api(`/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'CLOSED' }),
     });
     await load();
   }
@@ -153,6 +173,12 @@ export function ProjectDetailPage() {
     fd.append('entityId', id);
     fd.append('docType', docType);
     await api('/documents/upload', { method: 'POST', body: fd });
+    await load();
+  }
+
+  async function deleteDocument(docId: string) {
+    await api(`/documents/${docId}`, { method: 'DELETE' });
+    setConfirmDeleteDocId(null);
     await load();
   }
 
@@ -242,8 +268,8 @@ export function ProjectDetailPage() {
       {tab === 'checklist' && (
         <div className="scandi-card divide-y divide-[#f4f3ef]">
           {data.checklists.map((item) => (
-            <div key={item.id} className="p-4 flex items-center justify-between gap-4 hover:bg-[#faf9f6]">
-              <label className="flex items-start gap-3 cursor-pointer flex-1">
+            <div key={item.id} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#faf9f6]">
+              <label className="flex items-start gap-3 cursor-pointer flex-1 min-w-[240px]">
                 <input
                   type="checkbox"
                   checked={item.status === 'COMPLETED'}
@@ -255,11 +281,24 @@ export function ProjectDetailPage() {
                     {item.title}
                   </div>
                   <div className="text-xs text-[#71716d] mt-0.5">
-                    {item.category} · {item.is_required ? 'Required' : 'Optional'} · Assigned: {item.assignee_name || 'Unassigned'}
+                    {item.category} · {item.is_required ? 'Required' : 'Optional'} · Due {formatDate(item.due_date)}
                   </div>
                 </div>
               </label>
-              <StatusBadge value={item.status === 'COMPLETED' ? 'GREEN' : 'RED'} />
+              <div className="flex items-center gap-2">
+                <select
+                  value={item.assigned_to || ''}
+                  onChange={(e) => assignChecklistItem(item.id, e.target.value)}
+                  aria-label={`Assign ${item.title}`}
+                  className="px-3 py-1.5 text-[11px] font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16] max-w-[200px]"
+                >
+                  <option value="">Unassigned</option>
+                  {data.assignees.map((a) => (
+                    <option key={a.id} value={a.id}>{a.name}</option>
+                  ))}
+                </select>
+                <StatusBadge value={item.status === 'COMPLETED' ? 'GREEN' : 'RED'} />
+              </div>
             </div>
           ))}
         </div>
@@ -419,65 +458,142 @@ export function ProjectDetailPage() {
         </div>
       )}
 
-      {tab === 'docs' && (
-        <div className="scandi-card p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#f0efe9]">
-            <div>
-              <div className="text-xs font-bold text-[#141a16]">Completion Certificate Status</div>
-              <div className="mt-1"><StatusBadge value={project.completion_certificate_status} /></div>
-            </div>
-            <select
-              value={project.completion_certificate_status}
-              onChange={(e) => updateCompletionStatus(e.target.value)}
-              className="px-3.5 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
-            >
-              <option value="PENDING">PENDING</option>
-              <option value="APPLIED">APPLIED</option>
-              <option value="VERIFIED">VERIFIED</option>
-              <option value="ISSUED">ISSUED</option>
-            </select>
-          </div>
+      {tab === 'docs' && (() => {
+        const finalBill = data.bills.find((b) => b.bill_type === 'FINAL_BILL');
+        const canClose =
+          isGreen &&
+          project.completion_certificate_status === 'ISSUED' &&
+          Boolean(finalBill && finalBill.status === 'PAID');
 
-          <div className="flex flex-wrap items-center gap-3">
-            <select
-              value={docType}
-              onChange={(e) => setDocType(e.target.value)}
-              className="px-3.5 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
-            >
-              <option value="CONTRACT_AGREEMENT">Contract Agreement</option>
-              <option value="INSURANCE_POLICY">Insurance Policy</option>
-              <option value="COMPLETION_CERTIFICATE">Completion Certificate</option>
-              <option value="BILL_COPY">Bill / Measurement Book</option>
-            </select>
-            <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold cursor-pointer transition">
-              <Upload className="w-4 h-4" /> Upload Document
-              <input type="file" className="hidden" onChange={uploadDocument} />
-            </label>
-          </div>
-
-          <div className="space-y-2">
-            {data.documents.length === 0 ? (
-              <p className="text-xs text-[#71716d]">No documents uploaded yet.</p>
-            ) : (
-              data.documents.map((d) => (
-                <div key={d.id} className="p-3 rounded-2xl bg-[#f4f3ef] flex items-center justify-between text-xs">
-                  <div>
-                    <div className="font-semibold text-[#141a16]">{d.file_name}</div>
-                    <div className="text-[#71716d]">{d.doc_type} · {formatDate(d.created_at)}</div>
-                  </div>
-                  <a
-                    href={d.data_url || `data:text/plain;charset=utf-8,${encodeURIComponent(`Document: ${d.file_name}\nType: ${d.doc_type}`)}`}
-                    download={d.file_name}
-                    className="inline-flex items-center gap-1 text-[#1a4d3e] font-semibold hover:underline"
-                  >
-                    <Download className="w-3.5 h-3.5" /> Download
-                  </a>
+        return (
+          <div className="space-y-4">
+            {/* Project Closure Readiness Card */}
+            <div className="scandi-card p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-[#141a16]">Project Closure Requirements</h3>
+                  <p className="text-xs text-[#71716d] mt-0.5">
+                    Checklist GREEN, Completion Certificate ISSUED, and Final Bill verified before closure.
+                  </p>
                 </div>
-              ))
-            )}
+                {project.status === 'CLOSED' ? (
+                  <StatusBadge value="COMPLETED" />
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!canClose}
+                    onClick={closeProject}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-bold transition disabled:opacity-40"
+                  >
+                    <Lock className="w-3.5 h-3.5" /> Close Project
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 rounded-2xl bg-[#f4f3ef] flex items-center justify-between">
+                  <span className="font-semibold text-[#141a16]">1. Checklist Compliance</span>
+                  <StatusBadge value={project.checklist_health} />
+                </div>
+                <div className="p-3 rounded-2xl bg-[#f4f3ef] flex items-center justify-between">
+                  <span className="font-semibold text-[#141a16]">2. Final Bill</span>
+                  <StatusBadge value={finalBill ? finalBill.status : 'PENDING'} />
+                </div>
+                <div className="p-3 rounded-2xl bg-[#f4f3ef] flex items-center justify-between">
+                  <span className="font-semibold text-[#141a16]">3. Completion Cert</span>
+                  <StatusBadge value={project.completion_certificate_status} />
+                </div>
+              </div>
+            </div>
+
+            <div className="scandi-card p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#f0efe9]">
+                <div>
+                  <div className="text-xs font-bold text-[#141a16]">Completion Certificate Status</div>
+                  <div className="mt-1"><StatusBadge value={project.completion_certificate_status} /></div>
+                </div>
+                <select
+                  value={project.completion_certificate_status}
+                  onChange={(e) => updateCompletionStatus(e.target.value)}
+                  className="px-3.5 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
+                >
+                  <option value="PENDING">PENDING</option>
+                  <option value="APPLIED">APPLIED</option>
+                  <option value="VERIFIED">VERIFIED</option>
+                  <option value="ISSUED">ISSUED</option>
+                </select>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <select
+                  value={docType}
+                  onChange={(e) => setDocType(e.target.value)}
+                  className="px-3.5 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
+                >
+                  <option value="CONTRACT_AGREEMENT">Contract Agreement</option>
+                  <option value="INSURANCE_POLICY">Insurance Policy</option>
+                  <option value="COMPLETION_CERTIFICATE">Completion Certificate</option>
+                  <option value="BILL_COPY">Bill / Measurement Book</option>
+                </select>
+                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold cursor-pointer transition">
+                  <Upload className="w-4 h-4" /> Upload Document
+                  <input type="file" className="hidden" onChange={uploadDocument} />
+                </label>
+              </div>
+
+              <div className="space-y-2">
+                {data.documents.length === 0 ? (
+                  <p className="text-xs text-[#71716d]">No documents uploaded yet.</p>
+                ) : (
+                  data.documents.map((d) => (
+                    <div key={d.id} className="p-3 rounded-2xl bg-[#f4f3ef] flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-[#141a16] truncate">{d.file_name}</div>
+                        <div className="text-[#71716d]">{d.doc_type} · {formatDate(d.created_at)}</div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <a
+                          href={d.data_url || `data:text/plain;charset=utf-8,${encodeURIComponent(`Document: ${d.file_name}\nType: ${d.doc_type}`)}`}
+                          download={d.file_name}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#e7e6e1] text-[#1a4d3e] font-semibold hover:border-[#1a4d3e] transition"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Download
+                        </a>
+                        {confirmDeleteDocId === d.id ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => deleteDocument(d.id)}
+                              className="px-3 py-1.5 rounded-full bg-[#dc2626] hover:bg-[#991b1b] text-white font-bold transition"
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteDocId(null)}
+                              className="px-2.5 py-1.5 rounded-full bg-white border border-[#e7e6e1] text-[#52524e] font-semibold"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteDocId(d.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#fee2e2] hover:bg-[#dc2626] text-[#991b1b] hover:text-white font-semibold transition"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
       </div>
     </div>
   );

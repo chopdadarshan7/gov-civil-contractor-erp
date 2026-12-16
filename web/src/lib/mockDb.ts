@@ -11,6 +11,8 @@ export interface DemoUser {
   email: string;
   role: UserRole;
   phone: string;
+  assigned_project_id?: string | null;
+  assigned_site_label?: string | null;
 }
 
 const DEFAULT_CHECKLIST_TITLES = [
@@ -29,14 +31,28 @@ const DEFAULT_CHECKLIST_TITLES = [
   'Completion Certificate & Defect Liability Sign-off',
 ];
 
+const SITE_STAFF_ACCOUNTS: DemoUser[] = [
+  { id: 'u-site-1', full_name: 'Ramesh Yadav', email: 'site.001@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10101', assigned_project_id: 'prj-1', assigned_site_label: 'WO-2026-001 · Pune' },
+  { id: 'u-site-2', full_name: 'Kiran Verma', email: 'site.002@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10102', assigned_project_id: 'prj-2', assigned_site_label: 'WO-2026-002 · Nashik' },
+  { id: 'u-site-3', full_name: 'Sanjay Pawar', email: 'site.003@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10103', assigned_project_id: 'prj-3', assigned_site_label: 'WO-2026-003 · Nagpur' },
+  { id: 'u-site-4', full_name: 'Deepak Mane', email: 'site.004@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10104', assigned_project_id: 'prj-4', assigned_site_label: 'WO-2026-004 · Thane' },
+  { id: 'u-site-5', full_name: 'Nitin More', email: 'site.005@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10105', assigned_project_id: 'prj-5', assigned_site_label: 'WO-2026-005 · Aurangabad' },
+  { id: 'u-site-6', full_name: 'Ganesh Kadam', email: 'site.006@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10106', assigned_project_id: 'prj-6', assigned_site_label: 'WO-2026-006 · Kolhapur' },
+  { id: 'u-site-7', full_name: 'Rahul Bhosale', email: 'site.007@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10107', assigned_project_id: 'prj-7', assigned_site_label: 'WO-2026-007 · Solapur' },
+  { id: 'u-site-8', full_name: 'Santosh Kale', email: 'site.008@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10108', assigned_project_id: 'prj-8', assigned_site_label: 'WO-2026-008 · Satara' },
+  { id: 'u-site-9', full_name: 'Vinod Gaikwad', email: 'site.009@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10109', assigned_project_id: 'prj-9', assigned_site_label: 'WO-2026-009 · Pune' },
+  { id: 'u-site-10', full_name: 'Ashok Sawant', email: 'site.010@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10110', assigned_project_id: 'prj-10', assigned_site_label: 'WO-2026-010 · Nashik' },
+  { id: 'u-site-11', full_name: 'Manoj Deshpande', email: 'site.011@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10111', assigned_project_id: 'prj-11', assigned_site_label: 'WO-2026-011 · Nagpur' },
+  { id: 'u-site-12', full_name: 'Sunil Salunkhe', email: 'site.012@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10112', assigned_project_id: 'prj-12', assigned_site_label: 'WO-2026-012 · Thane' },
+];
+
 const USERS: DemoUser[] = [
   { id: 'u-1', full_name: 'Mahesh Rajgor', email: 'owner@civilerp.gov.in', role: 'SUPER_ADMIN', phone: '+91 98201 10001' },
   { id: 'u-2', full_name: 'Anita Kulkarni', email: 'tender@civilerp.gov.in', role: 'TENDER_MANAGER', phone: '+91 98201 10002' },
   { id: 'u-3', full_name: 'Vikram Joshi', email: 'accounts@civilerp.gov.in', role: 'ACCOUNTANT', phone: '+91 98201 10003' },
   { id: 'u-4', full_name: 'Suresh Patil', email: 'pm.west@civilerp.gov.in', role: 'PROJECT_MANAGER', phone: '+91 98201 10004' },
   { id: 'u-5', full_name: 'Meera Nair', email: 'pm.central@civilerp.gov.in', role: 'PROJECT_MANAGER', phone: '+91 98201 10005' },
-  { id: 'u-6', full_name: 'Ramesh Yadav', email: 'site.pune@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10006' },
-  { id: 'u-7', full_name: 'Kiran Verma', email: 'site.nashik@civilerp.gov.in', role: 'SITE_STAFF', phone: '+91 98201 10007' },
+  ...SITE_STAFF_ACCOUNTS,
 ];
 
 export interface LocalDb {
@@ -51,6 +67,7 @@ export interface LocalDb {
     estimated_value: string;
     quotation_amount: string;
     emd_amount: string;
+    emd_number: string;
     emd_status: string;
     submission_deadline: string;
     technical_bid_status: string;
@@ -187,6 +204,7 @@ export interface LocalDb {
     message: string;
     severity: string;
     is_read: boolean;
+    link?: string;
   }>;
   auditLogs: Array<{
     id: string;
@@ -269,6 +287,7 @@ function createInitialDb(): LocalDb {
       estimated_value: String(estVal),
       quotation_amount: String(quotVal),
       emd_amount: String(emdAmt),
+      emd_number: `EMD-DD-2026-${String(i + 101)}`,
       emd_status: emdStatuses[i],
       submission_deadline: isoOffset(subDays),
       technical_bid_status: ['TECHNICAL_OPENED', 'FINANCIAL_OPENED', 'WON'].includes(st) ? 'QUALIFIED' : 'PENDING',
@@ -309,7 +328,7 @@ function createInitialDb(): LocalDb {
     const i = pc.idx;
     const pid = `prj-${i + 1}`;
     const pmUser = USERS.find((u) => u.id === pc.pm)!;
-    const staffId = i % 2 === 0 ? 'u-6' : 'u-7';
+    const staffId = `u-site-${i + 1}`;
 
     projects.push({
       id: pid,
@@ -502,6 +521,7 @@ function createInitialDb(): LocalDb {
         message: 'Rejected tenders TND-2026-021, 022 have pending EMD refund follow-ups.',
         severity: 'URGENT',
         is_read: false,
+        link: '/tenders',
       },
       {
         id: 'n-2',
@@ -509,6 +529,7 @@ function createInitialDb(): LocalDb {
         message: 'Workmen Compensation & CAR Insurance checklist item is RED/PENDING.',
         severity: 'WARNING',
         is_read: false,
+        link: '/projects/prj-2',
       },
       {
         id: 'n-3',
@@ -516,6 +537,7 @@ function createInitialDb(): LocalDb {
         message: 'TND-2026-013 Outer Bypass Resurfacing due within 14 days.',
         severity: 'INFO',
         is_read: false,
+        link: '/tenders',
       },
     ],
     auditLogs: [
@@ -557,8 +579,31 @@ export function loadDb(): LocalDb {
           dirty = true;
         }
       });
+      parsed.tenders?.forEach((t, idx) => {
+        if (!t.emd_number) {
+          t.emd_number = `EMD-DD-2026-${String(idx + 101)}`;
+          dirty = true;
+        }
+      });
       if (!parsed.attendanceSubmissions) {
         parsed.attendanceSubmissions = [];
+        dirty = true;
+      }
+      // Upgrade legacy u-6 / u-7 shared site logins to 12 dedicated per-site employee logins
+      if (parsed.users && !parsed.users.some((u) => u.id === 'u-site-12')) {
+        parsed.users = [
+          ...parsed.users.filter((u) => u.id !== 'u-6' && u.id !== 'u-7'),
+          ...SITE_STAFF_ACCOUNTS.filter((sa) => !parsed.users.some((u) => u.id === sa.id)),
+        ];
+        parsed.projects?.forEach((p) => {
+          const match = p.id.match(/^prj-(\d+)$/);
+          if (match) {
+            const siteUserId = `u-site-${match[1]}`;
+            const cleaned = (p.assigned_staff_ids || []).filter((id) => id !== 'u-6' && id !== 'u-7');
+            if (!cleaned.includes(siteUserId)) cleaned.push(siteUserId);
+            p.assigned_staff_ids = cleaned;
+          }
+        });
         dirty = true;
       }
       if (dirty) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));

@@ -8,9 +8,38 @@ import {
   TrendingUp,
   AlertCircle,
   Clock,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  HardHat,
 } from 'lucide-react';
 import { api, formatDate, formatINR } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
 import { StatusBadge } from '../components/StatusBadge';
+
+const HERO_SLIDES = [
+  {
+    label: 'Buildings & Civic Towers',
+    short: 'Buildings',
+    categories: ['BUILDING'],
+    image: '/hero/buildings.jpg',
+    alt: 'Buildings and civic towers construction',
+  },
+  {
+    label: 'Highways & Flyovers',
+    short: 'Highways',
+    categories: ['ROAD', 'INFRASTRUCTURE'],
+    image: '/hero/highways.jpg',
+    alt: 'Highways and flyovers construction',
+  },
+  {
+    label: 'Drainage & Box Culverts',
+    short: 'Drainage',
+    categories: ['DRAINAGE'],
+    image: '/hero/drainage.jpg',
+    alt: 'Drainage and box culverts construction',
+  },
+] as const;
 
 interface DashboardData {
   kpis: {
@@ -77,8 +106,11 @@ interface DashboardData {
 }
 
 export function DashboardPage() {
+  const { user } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [activeBarIdx, setActiveBarIdx] = useState<number>(4);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -87,10 +119,31 @@ export function DashboardPage() {
       .catch((err) => setError((err as Error).message));
   }, []);
 
+  useEffect(() => {
+    if (heroPaused) return;
+    const timer = setTimeout(() => {
+      setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [heroPaused, slideIdx]);
+
   if (error) return <div className="p-4 bg-red-50 text-red-700 rounded-3xl text-sm">{error}</div>;
   if (!data) return <div className="p-8 text-center text-[#71716d] text-sm">Loading dashboard...</div>;
 
   const { kpis } = data;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName = user?.fullName?.split(' ')[0] || 'User';
+  const todayLabel = new Date().toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+  const activeSlide = HERO_SLIDES[slideIdx];
+  const sectorSitesCount = data.siteStatuses.filter((s) =>
+    (activeSlide.categories as readonly string[]).includes(s.category)
+  ).length;
 
   const topCards = [
     {
@@ -134,6 +187,127 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-4">
+      {/* Split Architectural Hero: Left Executive Greeting + Right Live Site Showcase */}
+      <section
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-4"
+      >
+        {/* Left 7 cols: Deep Forest & Charcoal Executive Card */}
+        <div
+          className="lg:col-span-7 rounded-3xl p-6 sm:p-7 text-white relative overflow-hidden flex flex-col justify-between gap-5 min-h-[220px] shadow-[0_6px_24px_rgba(20,26,22,0.10)]"
+          style={{
+            backgroundImage:
+              'radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1px), linear-gradient(135deg, #141a16 0%, #1a4d3e 100%)',
+            backgroundSize: '20px 20px, 100% 100%',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm text-xs font-medium text-white/90">
+              <Calendar className="w-3.5 h-3.5 text-[#bbf7d0]" />
+              {todayLabel}
+            </span>
+            <Link
+              to="/projects"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#bbf7d0]/15 border border-[#bbf7d0]/25 text-xs font-semibold text-[#bbf7d0] hover:bg-[#bbf7d0]/25 transition"
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              {kpis.totalProjects} Work Orders
+            </Link>
+          </div>
+
+          <div>
+            <h2 className="text-2xl sm:text-[30px] font-extrabold tracking-tight leading-tight">
+              {greeting}, {firstName}! <span aria-hidden="true">👋</span>
+            </h2>
+            <p className="text-xs sm:text-sm text-white/75 mt-1.5">
+              Here&apos;s what&apos;s happening across your{' '}
+              <span className="font-bold text-white">{kpis.activeProjects} active</span> projects today.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {HERO_SLIDES.map((slide, idx) => {
+              const active = idx === slideIdx;
+              return (
+                <button
+                  key={slide.label}
+                  type="button"
+                  onClick={() => setSlideIdx(idx)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                    active
+                      ? 'bg-white text-[#141a16] shadow-sm'
+                      : 'bg-white/10 text-white/80 hover:bg-white/20 hover:text-white border border-white/10'
+                  }`}
+                >
+                  <span className={`text-[10px] font-bold ${active ? 'text-[#1a4d3e]' : 'text-[#bbf7d0]'}`}>
+                    0{idx + 1}
+                  </span>
+                  {slide.short}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right 5 cols: Framed Civil Engineering Visual Showcase */}
+        <div className="lg:col-span-5 scandi-card relative overflow-hidden min-h-[220px] bg-white flex flex-col justify-between p-5">
+          {HERO_SLIDES.map((slide, idx) => (
+            <img
+              key={slide.label}
+              src={slide.image}
+              alt={slide.alt}
+              className={`absolute inset-0 w-full h-full object-cover object-right transition-opacity duration-500 pointer-events-none select-none ${
+                idx === slideIdx ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ))}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-r from-white/75 via-white/15 to-transparent pointer-events-none"
+          />
+
+          <div className="relative z-10 flex items-start justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/95 backdrop-blur-sm border border-[#e7e6e1] text-xs font-bold text-[#1a4d3e] shadow-sm">
+              <HardHat className="w-3.5 h-3.5" />
+              {activeSlide.label}
+            </span>
+          </div>
+
+          <div className="relative z-10 flex items-center justify-between gap-2 mt-auto pt-12">
+            <span className="px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-sm border border-[#e7e6e1] text-[11px] font-bold text-[#141a16]">
+              {sectorSitesCount} {sectorSitesCount === 1 ? 'Site' : 'Sites'}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSlideIdx((prev) => (prev - 1 + HERO_SLIDES.length) % HERO_SLIDES.length)}
+                aria-label="Previous highlight"
+                className="w-8 h-8 rounded-full bg-white/95 border border-[#e7e6e1] text-[#141a16] hover:bg-[#141a16] hover:text-white flex items-center justify-center transition shadow-sm"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlideIdx((prev) => (prev + 1) % HERO_SLIDES.length)}
+                aria-label="Next highlight"
+                className="w-8 h-8 rounded-full bg-white/95 border border-[#e7e6e1] text-[#141a16] hover:bg-[#141a16] hover:text-white flex items-center justify-center transition shadow-sm"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="absolute inset-x-0 bottom-0 h-[3px] bg-[#f0efe9]">
+            <div
+              key={slideIdx}
+              className="h-full bg-[#1a4d3e] animate-hero-progress"
+              style={{ animationPlayState: heroPaused ? 'paused' : 'running' }}
+            />
+          </div>
+        </div>
+      </section>
+
       {/* Row 1: 3 Large Minimalist KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {topCards.map((c) => {
@@ -326,8 +500,11 @@ export function DashboardPage() {
                       <div className="text-[11px] text-[#71716d] truncate max-w-[220px]">{s.name}</div>
                     </td>
                     <td className="py-3 px-3 font-semibold text-[#141a16]">{formatINR(s.contract_amount)}</td>
-                    <td className="py-3 px-3 min-w-[120px]">
-                      <div className="text-[11px] font-semibold text-[#141a16] mb-1">{s.physical_progress}%</div>
+                    <td className="py-3 px-3 min-w-[130px]">
+                      <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
+                        <span className="text-[#141a16]">Phys {s.physical_progress}%</span>
+                        <span className="text-[#71716d]">Fin {s.financial_progress}%</span>
+                      </div>
                       <div className="h-1.5 bg-[#eae9e4] rounded-full overflow-hidden">
                         <div
                           className="h-full bg-[#1a4d3e] rounded-full"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   LayoutGrid,
@@ -15,6 +15,7 @@ import {
   RefreshCw,
   HardHat,
   BookOpen,
+  ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, UserRole } from '../lib/api';
@@ -141,6 +142,7 @@ interface NotificationItem {
   message: string;
   severity: string;
   is_read: boolean;
+  link?: string;
 }
 
 export function Layout() {
@@ -153,7 +155,30 @@ export function Layout() {
     () => sessionStorage.getItem('civil_erp_just_logged_in') === '1'
   );
   const [notifOpen, setNotifOpen] = useState(false);
+  const notifContainerRef = useRef<HTMLDivElement | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+
+  useEffect(() => {
+    setNotifOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    function handleOutsideClick(e: MouseEvent) {
+      if (notifContainerRef.current && !notifContainerRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    }
+    function handleEscape(e: KeyboardEvent) {
+      if (e.key === 'Escape') setNotifOpen(false);
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [notifOpen]);
 
   useEffect(() => {
     if (isRevealing) return;
@@ -177,6 +202,7 @@ export function Layout() {
   }, [isRevealing]);
   const [globalQuery, setGlobalQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [searchIndex, setSearchIndex] = useState<{
     projects: Array<{ id: string; work_order_number: string; name: string; site_location: string; client_department: string; project_manager_name?: string | null }>;
@@ -222,12 +248,39 @@ export function Layout() {
     visibleNav.find((n) => (n.to === '/' ? location.pathname === '/' : location.pathname.startsWith(n.to))) ||
     visibleNav[0];
 
-  const firstName = user?.fullName?.split(' ')[0] || 'User';
-  const isHome = location.pathname === '/';
-
   async function markRead(id: string) {
     await api(`/reports/notifications/${id}/read`, { method: 'PATCH' });
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+  }
+
+  function resolveNotificationRoute(n: NotificationItem): string {
+    if (n.link) return n.link;
+    const text = `${n.id} ${n.title} ${n.message}`.toLowerCase();
+    if (text.includes('attendance') || n.id.startsWith('n-att')) return '/attendance';
+    const woMatch = `${n.title} ${n.message}`.match(/WO-\d{4}-\d+/i);
+    if (woMatch) {
+      const matched = searchIndex.projects.find(
+        (p) => p.work_order_number.toLowerCase() === woMatch[0].toLowerCase()
+      );
+      return matched ? `/projects/${matched.id}` : '/projects';
+    }
+    if (text.includes('checklist') || text.includes('project') || text.includes('site')) return '/projects';
+    if (text.includes('bill') || text.includes('payment') || text.includes('expense') || text.includes('finance')) {
+      return '/finance';
+    }
+    if (text.includes('emd') || text.includes('tender') || text.includes('bid') || text.includes('tnd-')) {
+      return visibleNav.some((v) => v.to === '/tenders') ? '/tenders' : '/finance';
+    }
+    return visibleNav.some((v) => v.to === '/audit') ? '/audit' : '/';
+  }
+
+  function handleNotificationClick(n: NotificationItem) {
+    const target = resolveNotificationRoute(n);
+    setNotifOpen(false);
+    if (!n.is_read) {
+      markRead(n.id).catch(() => {});
+    }
+    navigate(target);
   }
 
   function handleLogout() {
@@ -305,15 +358,20 @@ export function Layout() {
       ]
     : featureSuggestions.slice(0, 6);
 
+  function closeSearch() {
+    setSearchFocused(false);
+    searchInputRef.current?.blur();
+  }
+
   function handleGlobalSearch(e: React.FormEvent) {
     e.preventDefault();
     if (matchedSuggestions.length > 0 && qLower) {
-      setSearchFocused(false);
+      closeSearch();
       navigate(matchedSuggestions[0].to);
       return;
     }
     if (!globalQuery.trim()) return;
-    setSearchFocused(false);
+    closeSearch();
     navigate(`/projects?q=${encodeURIComponent(globalQuery.trim())}`);
   }
 
@@ -333,7 +391,7 @@ export function Layout() {
         </div>
       )}
 
-      <div className={`min-h-screen lg:h-screen lg:overflow-hidden flex bg-[#f4f3ef] text-[#141a16] relative z-10 ${isRevealing ? 'animate-app-reveal' : ''}`}>
+      <div className={`h-[100dvh] overflow-hidden flex bg-[#f4f3ef] text-[#141a16] relative z-10 ${isRevealing ? 'animate-app-reveal' : ''}`}>
       {/* Slim Floating Icon Rail / Expandable Drawer (Desktop) */}
       <aside
         className={`hidden lg:flex flex-col sticky top-0 h-screen shrink-0 z-30 transition-all duration-200 ${
@@ -528,88 +586,94 @@ export function Layout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden pr-3 sm:pr-5 pl-3 lg:pl-1 pb-4">
+      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden pr-3 sm:pr-5 pl-3 lg:pl-1 pb-4">
         {/* Top Clean Header (Fixed) */}
-        <header className="shrink-0 z-20 bg-[#f4f3ef] pt-4 pb-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3 px-1">
-          <div className="flex items-center gap-3">
+        <header className="shrink-0 z-20 bg-[#f4f3ef] pt-4 pb-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 px-1">
+          <div className="flex items-center gap-3 min-w-0 lg:flex-1 order-1">
             <button
               onClick={() => setDrawerOpen(true)}
-              className="lg:hidden w-10 h-10 rounded-full bg-white border border-[#e7e6e1] flex items-center justify-center text-[#141a16]"
+              className="lg:hidden w-10 h-10 rounded-full bg-white border border-[#e7e6e1] flex items-center justify-center text-[#141a16] shrink-0"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div>
-              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#141a16] leading-tight">
-                {isHome ? `Hello, ${firstName}!` : activeNav?.label}
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#141a16] leading-tight truncate">
+                {activeNav?.label}
               </h1>
-              <p className="text-xs text-[#71716d] mt-0.5">{activeNav?.subtitle}</p>
+              <p className="text-xs text-[#71716d] mt-0.5 truncate">{activeNav?.subtitle}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 relative">
-            <div className="relative flex-1 md:w-80">
-              <form
-                data-tour="global-search"
-                onSubmit={handleGlobalSearch}
-                className="flex items-center bg-white rounded-full border border-[#e7e6e1] pl-4 pr-1.5 py-1.5 shadow-[0_2px_8px_rgba(20,26,22,0.03)] w-full"
+          <div className="relative w-full max-w-2xl lg:max-w-none lg:w-[480px] xl:w-[560px] shrink-0 order-3 lg:order-2 mx-auto">
+            <form
+              data-tour="global-search"
+              onSubmit={handleGlobalSearch}
+              className="flex items-center bg-white rounded-full border border-[#e7e6e1] pl-5 pr-2 py-2 shadow-[0_2px_10px_rgba(20,26,22,0.04)] w-full"
+            >
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={globalQuery}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') closeSearch();
+                }}
+                onChange={(e) => {
+                  setGlobalQuery(e.target.value);
+                  setSearchFocused(true);
+                }}
+                placeholder="Search pages, projects, employees, tenders..."
+                className="flex-1 text-sm bg-transparent text-[#141a16] placeholder-[#9c9b96] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="w-9 h-9 rounded-full bg-[#141a16] text-white flex items-center justify-center hover:bg-[#1a4d3e] transition shrink-0"
               >
-                <input
-                  type="text"
-                  value={globalQuery}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
-                  onChange={(e) => {
-                    setGlobalQuery(e.target.value);
-                    setSearchFocused(true);
-                  }}
-                  placeholder="Search pages, projects, employees, tenders..."
-                  className="flex-1 text-xs bg-transparent text-[#141a16] placeholder-[#9c9b96] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="w-8 h-8 rounded-full bg-[#141a16] text-white flex items-center justify-center hover:bg-[#1a4d3e] transition shrink-0"
-                >
-                  <Search className="w-3.5 h-3.5" />
-                </button>
-              </form>
+                <Search className="w-4 h-4" />
+              </button>
+            </form>
 
-              {searchFocused && (
-                <div className="absolute left-0 right-0 top-12 bg-white rounded-3xl shadow-2xl border border-[#e7e6e1] p-2.5 z-50 max-h-80 overflow-y-auto">
-                  <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#71716d]">
-                    {qLower ? `Matches (${matchedSuggestions.length})` : 'Quick Pages & Features'}
-                  </div>
-                  {matchedSuggestions.length === 0 ? (
-                    <div className="px-3 py-4 text-xs text-[#71716d] text-center">
-                      No matches for &ldquo;{globalQuery}&rdquo;
-                    </div>
-                  ) : (
-                    <div className="space-y-1 mt-1">
-                      {matchedSuggestions.map((item, idx) => (
-                        <button
-                          key={`${item.kind}-${item.label}-${idx}`}
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            setSearchFocused(false);
-                            navigate(item.to);
-                          }}
-                          className="w-full text-left px-3 py-2 rounded-2xl hover:bg-[#f4f3ef] transition flex items-center justify-between gap-2"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-xs font-bold text-[#141a16] truncate">{item.label}</div>
-                            <div className="text-[11px] text-[#71716d] truncate">{item.sub}</div>
-                          </div>
-                          <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-[10px] font-bold">
-                            {item.kind}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
+            {searchFocused && (
+              <div className="absolute left-0 right-0 top-14 bg-white rounded-3xl shadow-2xl border border-[#e7e6e1] p-2.5 z-50 max-h-80 overflow-y-auto">
+                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#71716d]">
+                  {qLower ? `Matches (${matchedSuggestions.length})` : 'Quick Pages & Features'}
                 </div>
-              )}
-            </div>
+                {matchedSuggestions.length === 0 ? (
+                  <div className="px-3 py-4 text-xs text-[#71716d] text-center">
+                    No matches for &ldquo;{globalQuery}&rdquo;
+                  </div>
+                ) : (
+                  <div className="space-y-1 mt-1">
+                    {matchedSuggestions.map((item, idx) => (
+                      <button
+                        key={`${item.kind}-${item.label}-${idx}`}
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setGlobalQuery('');
+                          closeSearch();
+                          navigate(item.to);
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-2xl hover:bg-[#f4f3ef] transition flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-[#141a16] truncate">{item.label}</div>
+                          <div className="text-[11px] text-[#71716d] truncate">{item.sub}</div>
+                        </div>
+                        <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-[10px] font-bold">
+                          {item.kind}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2.5 relative lg:flex-1 order-2 lg:order-3">
 
             <button
               data-tour="guide-btn"
@@ -631,47 +695,53 @@ export function Layout() {
               <RefreshCw className="w-4 h-4" />
             </button>
 
-            <button
-              data-tour="notifications"
-              type="button"
-              onClick={() => setNotifOpen((o) => !o)}
-              className="relative w-10 h-10 rounded-full bg-white border border-[#e7e6e1] flex items-center justify-center text-[#141a16] hover:border-[#141a16] transition shadow-[0_2px_8px_rgba(20,26,22,0.03)] shrink-0"
-            >
-              <Bell className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#dc2626] text-white text-[10px] font-bold flex items-center justify-center">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
+            <div ref={notifContainerRef} className="relative">
+              <button
+                data-tour="notifications"
+                type="button"
+                onClick={() => setNotifOpen((o) => !o)}
+                className="relative w-10 h-10 rounded-full bg-white border border-[#e7e6e1] flex items-center justify-center text-[#141a16] hover:border-[#141a16] transition shadow-[0_2px_8px_rgba(20,26,22,0.03)] shrink-0"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#dc2626] text-white text-[10px] font-bold flex items-center justify-center">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
 
-            {notifOpen && (
-              <div className="absolute right-0 top-12 w-80 bg-white rounded-3xl shadow-xl border border-[#e7e6e1] p-4 z-30">
-                <div className="text-xs font-bold text-[#141a16] uppercase tracking-wider mb-2.5">
-                  Reminders &amp; Alerts
+              {notifOpen && (
+                <div className="absolute right-0 top-12 w-80 bg-white rounded-3xl shadow-xl border border-[#e7e6e1] p-4 z-30">
+                  <div className="text-xs font-bold text-[#141a16] uppercase tracking-wider mb-2.5">
+                    Reminders &amp; Alerts
+                  </div>
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <p className="text-xs text-[#71716d] py-2">No notifications.</p>
+                    ) : (
+                      notifications.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => handleNotificationClick(n)}
+                          className={`w-full text-left p-3 rounded-2xl border text-xs cursor-pointer transition flex items-center justify-between gap-2 group ${
+                            n.is_read
+                              ? 'bg-[#f4f3ef] border-transparent text-[#71716d] hover:bg-[#eae9e4]'
+                              : 'bg-[#e8f5ee] border-[#bbf7d0] text-[#141a16] hover:border-[#1a4d3e]/40'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-bold">{n.title}</div>
+                            <div className="mt-0.5 text-[11px]">{n.message}</div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 shrink-0 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition" />
+                        </button>
+                      ))
+                    )}
+                  </div>
                 </div>
-                <div className="space-y-2 max-h-72 overflow-y-auto">
-                  {notifications.length === 0 ? (
-                    <p className="text-xs text-[#71716d] py-2">No notifications.</p>
-                  ) : (
-                    notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        onClick={() => markRead(n.id)}
-                        className={`p-3 rounded-2xl border text-xs cursor-pointer transition ${
-                          n.is_read
-                            ? 'bg-[#f4f3ef] border-transparent text-[#71716d]'
-                            : 'bg-[#e8f5ee] border-[#bbf7d0] text-[#141a16]'
-                        }`}
-                      >
-                        <div className="font-bold">{n.title}</div>
-                        <div className="mt-0.5 text-[11px]">{n.message}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </header>
 

@@ -8,7 +8,7 @@ export function StatusBadge({ value }: { value: string }) {
     cls = 'bg-[#fee2e2] text-[#991b1b] border-[#fecaca]';
   } else if (['PENDING', 'REFUND_REQUESTED', 'HALF_DAY', 'DRAFT', 'SUBMITTED', 'GENERATED'].includes(upper)) {
     cls = 'bg-[#fef3c7] text-[#92400e] border-[#fde68a]';
-  } else if (['ACTIVE', 'APPROVED', 'TECHNICAL_OPENED', 'FINANCIAL_OPENED', 'IN_PROGRESS'].includes(upper)) {
+  } else if (['ACTIVE', 'APPROVED', 'TECHNICAL_OPENED', 'FINANCIAL_OPENED', 'OPENED', 'IN_PROGRESS'].includes(upper)) {
     cls = 'bg-[#141a16] text-white border-[#141a16]';
   }
 
