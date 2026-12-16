@@ -275,11 +275,11 @@ export function TendersPage() {
   }
 
   return (
-    <div className="h-full flex flex-col gap-3">
+    <div className="lg:h-full flex flex-col gap-3">
       {/* Filters & Actions Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[260px]">
+          <div className="relative flex-1 min-w-[180px] w-full sm:w-auto">
             <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-2.5" />
             <input
               type="text"
@@ -395,8 +395,86 @@ export function TendersPage() {
 
       {error && <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-2xl">{error}</div>}
 
+      {/* Mobile Tender Cards */}
+      <div className="md:hidden space-y-2.5 pb-2">
+        {tenders.map((t) => (
+          <div key={t.id} className="scandi-card p-4 space-y-2.5 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="font-bold text-[#141a16]">{t.tender_number}</div>
+                <div className="font-semibold text-[#141a16]/90 mt-0.5">{t.title}</div>
+                <div className="text-[11px] text-[#71716d] mt-0.5">
+                  {t.department} · {t.category} · {t.location}
+                </div>
+              </div>
+              <StatusBadge value={t.status} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 p-2.5 rounded-2xl bg-[#f4f3ef] text-[11px]">
+              <div>
+                <div className="text-[#71716d]">Quotation</div>
+                <div className="font-bold text-[#141a16]">{formatINR(t.quotation_amount)}</div>
+              </div>
+              <div>
+                <div className="text-[#71716d]">EMD ({t.emd_number})</div>
+                <div className="font-bold text-[#141a16]">{formatINR(t.emd_amount)}</div>
+              </div>
+              <div>
+                <div className="text-[#71716d]">Due Date</div>
+                <div className="font-semibold text-[#141a16]">{formatDate(t.submission_deadline)}</div>
+              </div>
+              <div>
+                <div className="text-[#71716d]">Expense</div>
+                <div className="font-semibold text-[#141a16]">{formatINR(t.total_expenses)}</div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-[#71716d]">EMD:</span>
+              <StatusBadge value={t.emd_status} />
+              <span className="text-[#71716d] ml-1">Tech:</span>
+              <StatusBadge value={t.technical_bid_status} />
+              <span className="text-[#71716d] ml-1">Fin:</span>
+              <StatusBadge value={t.financial_bid_status} />
+            </div>
+
+            {t.work_order_number && (
+              <div className="text-[11px] font-bold text-[#1a4d3e]">Awarded: {t.work_order_number}</div>
+            )}
+
+            {isTenderManager && !t.project_id && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#f0efe9]">
+                <button
+                  type="button"
+                  onClick={() => openProcessModal(t)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141a16] hover:bg-[#1a4d3e] text-white text-[11px] font-semibold transition"
+                >
+                  <SlidersHorizontal className="w-3 h-3" /> Steps
+                </button>
+                {t.status === 'FINANCIAL_OPENED' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAwardTender(t);
+                      setAwardForm({
+                        ...awardForm,
+                        workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
+                        contractAmount: t.quotation_amount,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-[11px] font-semibold transition"
+                  >
+                    <Award className="w-3.5 h-3.5" /> Award WO
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
       {/* Scrollable Table with Sticky Black Header */}
-      <div className="flex-1 min-h-0 scandi-card overflow-auto">
+      <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
         <table className="w-full text-left text-xs">
           <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
             <tr>
@@ -487,7 +565,7 @@ export function TendersPage() {
           maxWidthClass="max-w-xl"
         >
           <form onSubmit={handleCreate} className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Tender No</label>
                 <input
@@ -541,7 +619,7 @@ export function TendersPage() {
               </datalist>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Department</label>
                 <select
@@ -622,7 +700,7 @@ export function TendersPage() {
                   ))}
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   type="number"
                   placeholder="Est. Value (INR)"
@@ -658,7 +736,7 @@ export function TendersPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">EMD Number (DD/BG/UTR)</label>
                 <input
@@ -692,7 +770,7 @@ export function TendersPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Submission Deadline</label>
                 <input
@@ -944,7 +1022,7 @@ export function TendersPage() {
                 className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Contract Amount (INR)</label>
                 <input
@@ -968,7 +1046,7 @@ export function TendersPage() {
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Start Date</label>
                 <input

@@ -181,7 +181,7 @@ export function LoginPage() {
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 bg-[#f4f3ef] animate-page-in">
       {/* Left Half: Deep Forest Green & Charcoal Brand Panel matching Recording */}
       <div
-        className="relative flex flex-col items-center justify-center p-10 text-white min-h-[280px] lg:min-h-screen overflow-hidden"
+        className="relative flex flex-col items-center justify-center px-6 py-7 sm:p-10 text-white min-h-[180px] lg:min-h-screen overflow-hidden"
         style={{
           backgroundImage:
             'radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px), linear-gradient(135deg, #141a16 0%, #1a4d3e 100%)',
@@ -209,8 +209,8 @@ export function LoginPage() {
       </div>
 
       {/* Right Half: Clean Minimalist White Sign-In Panel */}
-      <div className="flex items-center justify-center p-6 sm:p-10 lg:p-14 bg-[#f4f3ef]">
-        <div className="w-full max-w-xl bg-white rounded-3xl p-8 sm:p-10 border border-[#e7e6e1] shadow-[0_8px_30px_rgba(20,26,22,0.06)] space-y-6">
+      <div className="flex items-center justify-center p-4 sm:p-10 lg:p-14 bg-[#f4f3ef]">
+        <div className="w-full max-w-xl bg-white rounded-3xl p-5 sm:p-10 border border-[#e7e6e1] shadow-[0_8px_30px_rgba(20,26,22,0.06)] space-y-5 sm:space-y-6">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-3xl font-extrabold text-[#141a16] tracking-tight">Sign in</h2>
@@ -232,7 +232,7 @@ export function LoginPage() {
           )}
 
           {/* Segmented Role Selector Grid */}
-          <div data-tour="login-roles" className="bg-[#f4f3ef] rounded-2xl p-1.5 grid grid-cols-3 gap-1">
+          <div data-tour="login-roles" className="bg-[#f4f3ef] rounded-2xl p-1.5 grid grid-cols-2 sm:grid-cols-3 gap-1">
             {ROLE_OPTIONS.map((r) => {
               const active = selectedRole === r.role;
               return (

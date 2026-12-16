@@ -237,13 +237,13 @@ export function AttendancePage() {
   });
 
   return (
-    <div className="h-full flex flex-col gap-3">
+    <div className="lg:h-full flex flex-col gap-3">
       {error && <div className="shrink-0 p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
 
       {/* Search, Site Filter, Date & Actions Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[260px]">
+          <div className="relative flex-1 min-w-[180px] w-full sm:w-auto">
             <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-2.5" />
             <input
               type="text"
@@ -256,7 +256,7 @@ export function AttendancePage() {
           <select
             value={siteFilter}
             onChange={(e) => setSiteFilter(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
+            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16] max-w-full"
           >
             <option value="">All Sites ({employees.length})</option>
             {projects.map((p) => (
@@ -374,7 +374,63 @@ export function AttendancePage() {
       )}
 
       {view === 'daily' ? (
-        <div className="flex-1 min-h-0 scandi-card overflow-auto">
+        <>
+          {/* Mobile Daily Attendance Cards */}
+          <div className="md:hidden space-y-2.5 pb-2">
+            {filteredEmployees.map((e) => {
+              const rec = recordByEmp.get(e.id);
+              const draftStatus = draftMap[e.id];
+              const displayStatus = canMarkAttendance ? draftStatus : rec?.status;
+              const isUnsavedDraft = canMarkAttendance && Boolean(draftStatus && draftStatus !== rec?.status);
+              return (
+                <div key={e.id} className="scandi-card p-4 space-y-2.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-[#141a16]">{e.full_name}</div>
+                      <div className="text-[11px] text-[#71716d]">
+                        {e.employee_code} · {e.designation}
+                      </div>
+                      <div className="text-[11px] text-[#52524e] mt-0.5">
+                        {e.work_order_number || '—'} {e.project_name ? `· ${e.project_name}` : ''}
+                      </div>
+                    </div>
+                    <div className="shrink-0 flex flex-col items-end gap-1">
+                      {displayStatus ? (
+                        <StatusBadge value={displayStatus} />
+                      ) : (
+                        <span className="text-[11px] text-[#9c9b96]">Not marked</span>
+                      )}
+                      {isUnsavedDraft && (
+                        <span className="text-[10px] font-semibold text-[#92400e] bg-[#fef3c7] px-2 py-0.5 rounded-full">
+                          Pending submit
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {canMarkAttendance && (
+                    <div className="grid grid-cols-4 gap-1.5 pt-1">
+                      {(['PRESENT', 'HALF_DAY', 'ABSENT', 'LEAVE'] as const).map((st) => (
+                        <button
+                          key={st}
+                          type="button"
+                          onClick={() => markDraft(e, st)}
+                          className={`py-1.5 rounded-full text-[11px] font-semibold border transition ${
+                            draftStatus === st
+                              ? 'bg-[#1a4d3e] text-white border-[#1a4d3e]'
+                              : 'bg-white text-[#52524e] border-[#e7e6e1]'
+                          }`}
+                        >
+                          {st === 'HALF_DAY' ? 'Half' : st.charAt(0) + st.slice(1).toLowerCase()}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
@@ -441,9 +497,42 @@ export function AttendancePage() {
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       ) : (
-        <div className="flex-1 min-h-0 scandi-card overflow-auto">
+        <>
+          <div className="md:hidden space-y-2.5 pb-2">
+            {filteredSummary.map((s) => (
+              <div key={s.employee_id} className="scandi-card p-4 space-y-2 text-xs">
+                <div>
+                  <div className="font-bold text-[#141a16]">
+                    {s.full_name} ({s.employee_code})
+                  </div>
+                  <div className="text-[11px] text-[#71716d]">{s.designation}</div>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 text-center text-[11px]">
+                  <div className="p-2 rounded-xl bg-[#e8f5ee] text-[#1a4d3e] font-bold">
+                    <div>{s.present_days}</div>
+                    <div className="text-[10px] font-medium">Present</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-[#fef3c7] text-[#92400e] font-bold">
+                    <div>{s.half_days}</div>
+                    <div className="text-[10px] font-medium">Half</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-[#fee2e2] text-[#991b1b] font-bold">
+                    <div>{s.absent_days}</div>
+                    <div className="text-[10px] font-medium">Absent</div>
+                  </div>
+                  <div className="p-2 rounded-xl bg-[#f4f3ef] text-[#52524e] font-bold">
+                    <div>{s.leave_days}</div>
+                    <div className="text-[10px] font-medium">Leave</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
@@ -468,7 +557,8 @@ export function AttendancePage() {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       {/* Easy Add Employee Modal */}
@@ -480,7 +570,7 @@ export function AttendancePage() {
           maxWidthClass="max-w-lg"
         >
           <form onSubmit={handleCreateEmployee} className="space-y-4">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Employee Code</label>
                 <input
@@ -532,7 +622,7 @@ export function AttendancePage() {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Phone</label>
                 <input

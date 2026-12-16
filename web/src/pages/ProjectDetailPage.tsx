@@ -198,9 +198,9 @@ export function ProjectDetailPage() {
   const isGreen = project.checklist_health === 'GREEN';
 
   return (
-    <div className="h-full flex flex-col gap-3">
+    <div className="lg:h-full flex flex-col gap-3">
       {/* Pinned Top Project Header */}
-      <div className="shrink-0 flex items-center gap-3 scandi-card p-3.5">
+      <div className="shrink-0 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-3 scandi-card p-3.5">
         <Link to="/projects" className="w-9 h-9 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] flex items-center justify-center shrink-0">
           <ArrowLeft className="w-4 h-4 text-[#141a16]" />
         </Link>
@@ -210,10 +210,18 @@ export function ProjectDetailPage() {
             <StatusBadge value={project.status} />
             <StatusBadge value={project.checklist_health} />
           </div>
-          <h2 className="text-base font-bold text-[#141a16] truncate">{project.name}</h2>
-          <p className="text-xs text-[#71716d] truncate">
+          <h2 className="text-base font-bold text-[#141a16] sm:truncate">{project.name}</h2>
+          <p className="text-xs text-[#71716d] sm:truncate">
             {project.client_department} · {project.site_location} · PM: {project.project_manager_name || 'Unassigned'}
           </p>
+          <div className="flex flex-wrap items-center gap-2 mt-2 sm:hidden text-xs font-bold">
+            <span className="px-2.5 py-1 rounded-full bg-[#f4f3ef] text-[#141a16]">
+              Contract: {formatINR(project.contract_amount)}
+            </span>
+            <span className="px-2.5 py-1 rounded-full bg-[#e8f5ee] text-[#1a4d3e]">
+              Phys {project.physical_progress}% · Fin {project.financial_progress}%
+            </span>
+          </div>
         </div>
         <div className="text-right text-xs font-bold shrink-0 hidden sm:block">
           <div className="text-[#141a16]">Contract: {formatINR(project.contract_amount)}</div>
@@ -264,19 +272,19 @@ export function ProjectDetailPage() {
       </div>
 
       {/* Scrollable Tab Content */}
-      <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-2">
+      <div className="flex-1 min-h-0 lg:overflow-y-auto pr-0.5 sm:pr-1 pb-2">
       {tab === 'checklist' && (
         <div className="scandi-card divide-y divide-[#f4f3ef]">
           {data.checklists.map((item) => (
-            <div key={item.id} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#faf9f6]">
-              <label className="flex items-start gap-3 cursor-pointer flex-1 min-w-[240px]">
+            <div key={item.id} className="p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-[#faf9f6]">
+              <label className="flex items-start gap-3 cursor-pointer flex-1 min-w-0 w-full sm:w-auto sm:min-w-[240px]">
                 <input
                   type="checkbox"
                   checked={item.status === 'COMPLETED'}
                   onChange={() => toggleChecklist(item.id, item.status)}
-                  className="mt-1 h-4 w-4 accent-[#1a4d3e] rounded"
+                  className="mt-1 h-4 w-4 accent-[#1a4d3e] rounded shrink-0"
                 />
-                <div>
+                <div className="min-w-0">
                   <div className={`text-sm font-semibold ${item.status === 'COMPLETED' ? 'line-through text-[#9c9b96]' : 'text-[#141a16]'}`}>
                     {item.title}
                   </div>
@@ -285,12 +293,12 @@ export function ProjectDetailPage() {
                   </div>
                 </div>
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto">
                 <select
                   value={item.assigned_to || ''}
                   onChange={(e) => assignChecklistItem(item.id, e.target.value)}
                   aria-label={`Assign ${item.title}`}
-                  className="px-3 py-1.5 text-[11px] font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16] max-w-[200px]"
+                  className="px-3 py-1.5 text-[11px] font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16] flex-1 sm:flex-initial max-w-[200px]"
                 >
                   <option value="">Unassigned</option>
                   {data.assignees.map((a) => (
@@ -383,8 +391,35 @@ export function ProjectDetailPage() {
       )}
 
       {tab === 'monthly' && (
-        <div className="scandi-card overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <>
+          <div className="md:hidden space-y-2.5">
+            {data.monthlyTargets.map((m) => {
+              const target = Number(m.target_amount);
+              const actual = Number(m.actual_amount);
+              const pct = target > 0 ? Math.min(100, Math.round((actual / target) * 100)) : 0;
+              return (
+                <div key={m.month_index} className="scandi-card p-4 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[#141a16]">{m.month_label}</span>
+                    <span className="font-extrabold text-[#141a16]">{pct}%</span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-[#71716d]">
+                    <span>Target: <strong className="text-[#141a16]">{formatINR(target)}</strong></span>
+                    <span>Actual: <strong className="text-[#1a4d3e]">{formatINR(actual)}</strong></span>
+                  </div>
+                  <div className="h-2 bg-[#eae9e4] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${pct >= 95 ? 'bg-[#1a4d3e]' : 'bg-[#d97706]'}`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden md:block scandi-card overflow-x-auto">
+            <table className="w-full text-left text-xs">
             <thead className="bg-[#141a16] text-white">
               <tr>
                 <th className="px-4 py-3.5 font-semibold">Month</th>
@@ -419,7 +454,8 @@ export function ProjectDetailPage() {
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       {tab === 'finance' && (

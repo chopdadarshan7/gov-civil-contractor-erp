@@ -107,9 +107,9 @@ export function ProjectsPage() {
   const totalCount = Math.max(1, projects.length);
 
   return (
-    <div className="h-full flex flex-col gap-3">
+    <div className="lg:h-full flex flex-col gap-3">
       {/* Portfolio Status Bar Card (Pinned at Top) */}
-      <div className="shrink-0 scandi-card p-5 space-y-4">
+      <div className="shrink-0 scandi-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm font-bold text-[#141a16]">Where the portfolio stands</span>
           <div className="flex items-center gap-2">
@@ -157,15 +157,15 @@ export function ProjectsPage() {
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <div className="relative w-full sm:w-56">
               <Search className="w-3.5 h-3.5 text-[#71716d] absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search site, client, or person..."
-                className="pl-8 pr-3 py-1.5 text-xs bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] w-56"
+                className="pl-8 pr-3 py-1.5 text-xs bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e] w-full"
               />
             </div>
             {(['ALL', 'GREEN', 'RED', 'DELAYED'] as const).map((f) => (
@@ -210,7 +210,7 @@ export function ProjectsPage() {
       {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
 
       {/* Scrollable Animated Site Cards / Compact List */}
-      <div className="flex-1 min-h-0 overflow-y-auto pr-1">
+      <div className="flex-1 min-h-0 lg:overflow-y-auto pr-0.5 sm:pr-1">
         {viewMode === 'cards' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-3 pt-1">
             {filtered.map((p, idx) => {
@@ -300,8 +300,48 @@ export function ProjectsPage() {
             })}
           </div>
         ) : (
-          <div className="scandi-card overflow-auto animate-rise-in">
-            <table className="w-full text-left text-xs">
+          <>
+            <div className="md:hidden space-y-2.5 pb-2">
+              {filtered.map((p) => (
+                <Link
+                  key={p.id}
+                  to={`/projects/${p.id}`}
+                  className="block scandi-card p-4 space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-[#141a16]">
+                        {p.work_order_number} · {p.name}
+                      </div>
+                      <div className="text-[11px] text-[#71716d] mt-0.5">
+                        {p.site_location} · {p.project_manager_name || 'Unassigned'}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <StatusBadge value={p.checklist_health} />
+                      <span className="text-[11px] text-[#71716d]">
+                        {p.completed_required_count}/{p.required_checklist_count}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between text-xs font-bold text-[#141a16]">
+                    <span>{formatINR(p.contract_amount)}</span>
+                    <span className="text-[11px]">
+                      Phys {p.physical_progress}% · <span className="text-[#1a4d3e]">Fin {p.financial_progress}%</span>
+                    </span>
+                  </div>
+                  <div className="h-1.5 bg-[#eae9e4] rounded-full overflow-hidden">
+                    <div
+                      className={`h-full rounded-full ${(CATEGORY_STYLES[p.category] || CATEGORY_STYLES.INFRASTRUCTURE).bar}`}
+                      style={{ width: `${p.physical_progress}%` }}
+                    />
+                  </div>
+                </Link>
+              ))}
+            </div>
+
+            <div className="hidden md:block scandi-card overflow-auto animate-rise-in">
+              <table className="w-full text-left text-xs">
               <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
                 <tr>
                   <th className="px-4 py-3.5 font-semibold">Work Order / Project</th>
@@ -350,7 +390,8 @@ export function ProjectsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
     </div>

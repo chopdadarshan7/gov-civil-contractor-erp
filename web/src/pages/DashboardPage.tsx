@@ -359,9 +359,15 @@ export function DashboardPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-7 gap-3 items-end h-44 pt-8 px-2">
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-3 items-end h-44 pt-8 px-0.5 sm:px-2">
             {chartBars.map((b, idx) => {
               const isSelected = idx === safeBarIdx;
+              const tipPos =
+                idx === 0
+                  ? 'left-0'
+                  : idx === chartBars.length - 1
+                  ? 'right-0'
+                  : 'left-1/2 -translate-x-1/2';
               return (
                 <button
                   key={b.fullLabel}
@@ -370,7 +376,7 @@ export function DashboardPage() {
                   className="flex flex-col items-center h-full justify-end group relative focus:outline-none"
                 >
                   {isSelected && (
-                    <div className="absolute -top-7 whitespace-nowrap bg-[#141a16] text-white text-[10px] font-semibold px-2.5 py-1 rounded-xl shadow-md z-10">
+                    <div className={`absolute -top-7 ${tipPos} whitespace-nowrap bg-[#141a16] text-white text-[10px] font-semibold px-2 sm:px-2.5 py-1 rounded-xl shadow-md z-10`}>
                       {b.pct}% · {b.amount}
                     </div>
                   )}
@@ -381,7 +387,7 @@ export function DashboardPage() {
                     style={{ height: `${b.pct}%` }}
                   />
                   <span
-                    className={`mt-2 text-[11px] font-semibold ${
+                    className={`mt-2 text-[10px] sm:text-[11px] font-semibold truncate max-w-full ${
                       isSelected ? 'text-[#141a16]' : 'text-[#71716d]'
                     }`}
                   >
@@ -402,7 +408,7 @@ export function DashboardPage() {
             </Link>
           </div>
 
-          <div className="flex items-center justify-between gap-4 my-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 my-4">
             {/* Semi-Circle Arc Gauge */}
             <div className="relative w-40 h-24 flex items-end justify-center shrink-0">
               <svg viewBox="0 0 160 88" className="w-40 h-24">
@@ -429,7 +435,7 @@ export function DashboardPage() {
               </div>
             </div>
 
-            <div className="space-y-2.5 flex-1 text-xs">
+            <div className="space-y-2.5 w-full sm:flex-1 text-xs">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 text-[#52524e]">
                   <span className="w-2.5 h-2.5 rounded-full bg-[#1a4d3e]" />
@@ -480,7 +486,46 @@ export function DashboardPage() {
               See All
             </Link>
           </div>
-          <div className="overflow-x-auto">
+          {/* Mobile Card View */}
+          <div className="md:hidden space-y-2.5">
+            {data.siteStatuses.slice(0, 6).map((s) => (
+              <Link
+                key={s.id}
+                to={`/projects/${s.id}`}
+                className="block p-3.5 rounded-2xl bg-[#faf9f6] border border-[#f0efe9] space-y-2"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold text-[#141a16]">
+                      {s.work_order_number} · {s.site_location}
+                    </div>
+                    <div className="text-[11px] text-[#71716d] mt-0.5">{s.name}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <StatusBadge value={s.checklist_health} />
+                    <span className="text-[11px] font-semibold text-[#71716d]">
+                      {s.completed_required_count}/{s.required_checklist_count}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-semibold">
+                  <span className="text-[#141a16]">{formatINR(s.contract_amount)}</span>
+                  <span className="text-[#52524e]">
+                    Phys {s.physical_progress}% · Fin {s.financial_progress}%
+                  </span>
+                </div>
+                <div className="h-1.5 bg-[#eae9e4] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#1a4d3e] rounded-full"
+                    style={{ width: `${s.physical_progress}%` }}
+                  />
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-[#71716d] border-b border-[#f0efe9]">
                 <tr>

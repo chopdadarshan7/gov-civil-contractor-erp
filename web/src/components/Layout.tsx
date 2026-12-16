@@ -391,7 +391,7 @@ export function Layout() {
         </div>
       )}
 
-      <div className={`h-[100dvh] overflow-hidden flex bg-[#f4f3ef] text-[#141a16] relative z-10 ${isRevealing ? 'animate-app-reveal' : ''}`}>
+      <div className={`min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex bg-[#f4f3ef] text-[#141a16] relative z-10 ${isRevealing ? 'animate-app-reveal' : ''}`}>
       {/* Slim Floating Icon Rail / Expandable Drawer (Desktop) */}
       <aside
         className={`hidden lg:flex flex-col sticky top-0 h-screen shrink-0 z-30 transition-all duration-200 ${
@@ -586,10 +586,10 @@ export function Layout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden pr-3 sm:pr-5 pl-3 lg:pl-1 pb-4">
-        {/* Top Clean Header (Fixed) */}
-        <header className="shrink-0 z-20 bg-[#f4f3ef] pt-4 pb-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 px-1">
-          <div className="flex items-center gap-3 min-w-0 lg:flex-1 order-1">
+      <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden px-3 sm:px-5 lg:pl-1 pb-6 lg:pb-4">
+        {/* Top Clean Header (Fixed on desktop) */}
+        <header className="shrink-0 z-20 bg-[#f4f3ef] pt-3 sm:pt-4 pb-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 px-0.5 sm:px-1">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 order-1">
             <button
               onClick={() => setDrawerOpen(true)}
               className="lg:hidden w-10 h-10 rounded-full bg-white border border-[#e7e6e1] flex items-center justify-center text-[#141a16] shrink-0"
@@ -598,10 +598,10 @@ export function Layout() {
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#141a16] leading-tight truncate">
+              <h1 className="text-xl sm:text-[26px] font-bold tracking-tight text-[#141a16] leading-tight truncate">
                 {activeNav?.label}
               </h1>
-              <p className="text-xs text-[#71716d] mt-0.5 truncate">{activeNav?.subtitle}</p>
+              <p className="text-[11px] sm:text-xs text-[#71716d] mt-0.5 line-clamp-2 sm:truncate">{activeNav?.subtitle}</p>
             </div>
           </div>
 
@@ -711,7 +711,7 @@ export function Layout() {
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 top-12 w-80 bg-white rounded-3xl shadow-xl border border-[#e7e6e1] p-4 z-30">
+                <div className="absolute right-0 top-12 w-[min(20rem,calc(100vw-1.5rem))] bg-white rounded-3xl shadow-xl border border-[#e7e6e1] p-4 z-30">
                   <div className="text-xs font-bold text-[#141a16] uppercase tracking-wider mb-2.5">
                     Reminders &amp; Alerts
                   </div>
@@ -745,7 +745,7 @@ export function Layout() {
           </div>
         </header>
 
-        <main key={location.pathname} className="flex-1 min-h-0 overflow-y-auto w-full animate-page-in">
+        <main key={location.pathname} className="flex-1 min-h-0 lg:overflow-y-auto w-full animate-page-in">
           <Outlet />
         </main>
       </div>

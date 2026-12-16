@@ -246,7 +246,7 @@ export function FinancePage() {
   const selectedEvents = eventsByDate.get(selectedDay) || [];
 
   return (
-    <div className={tab === 'overview' ? 'space-y-4 pb-4' : 'h-full flex flex-col gap-3'}>
+    <div className={tab === 'overview' ? 'space-y-4 pb-4' : 'lg:h-full flex flex-col gap-3'}>
       {/* Top Action Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -512,16 +512,16 @@ export function FinancePage() {
                     <div
                       key={row.name}
                       style={{ animationDelay: `${idx * 35}ms` }}
-                      className="animate-rise-in px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-[#faf9f6] transition"
+                      className="animate-rise-in px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 hover:bg-[#faf9f6] transition"
                     >
-                      <div className="flex items-center gap-2.5 min-w-[200px]">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${row.dot}`} />
                         <span className="text-xs font-bold text-[#141a16]">{row.name}</span>
-                        <span className="px-2 py-0.5 rounded-full bg-[#f4f3ef] text-[#52524e] text-[10px] font-semibold">
+                        <span className="px-2 py-0.5 rounded-full bg-[#f4f3ef] text-[#52524e] text-[10px] font-semibold shrink-0">
                           {row.badge}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 flex-1 max-w-xs">
+                      <div className="flex items-center gap-3 w-full sm:flex-1 sm:max-w-xs">
                         <div className="flex-1 h-2 rounded-full bg-[#eae9e4] overflow-hidden">
                           <div className={`h-full rounded-full transition-all duration-700 ${row.bar}`} style={{ width: `${row.pct}%` }} />
                         </div>
@@ -805,7 +805,63 @@ export function FinancePage() {
       )}
 
       {tab === 'bills' && (
-        <div className="flex-1 min-h-0 scandi-card overflow-auto">
+        <>
+          <div className="md:hidden space-y-2.5 pb-2">
+            {bills.map((b) => (
+              <div key={b.id} className="scandi-card p-4 space-y-2.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-[#141a16]">{b.bill_number}</div>
+                    <div className="text-[11px] text-[#71716d]">
+                      {b.bill_type.replace('_', ' ')} · {formatDate(b.generated_date)}
+                    </div>
+                  </div>
+                  <StatusBadge value={b.status} />
+                </div>
+                <div>
+                  <div className="font-semibold text-[#141a16]">{b.work_order_number}</div>
+                  <div className="text-[11px] text-[#71716d]">{b.project_name}</div>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-2xl bg-[#f4f3ef]">
+                  <div>
+                    <div className="text-[10px] text-[#71716d]">Bill Amount</div>
+                    <div className="font-bold text-[#141a16]">{formatINR(b.amount)}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[10px] text-[#71716d]">Paid</div>
+                    <div className="font-bold text-[#1a4d3e]">{formatINR(b.paid_amount)}</div>
+                  </div>
+                </div>
+                {canUpdatePayments && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentBill(b);
+                        setPaymentInput(b.paid_amount === '0' ? b.amount : b.paid_amount);
+                        setPaymentStatus('PAID');
+                      }}
+                      className="flex-1 px-3 py-1.5 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition"
+                    >
+                      Receive Payment
+                    </button>
+                    <select
+                      value={b.status}
+                      onChange={(e) => updateBillStatus(b, e.target.value)}
+                      className="px-3 py-1.5 text-xs border border-[#e7e6e1] rounded-full bg-white"
+                    >
+                      <option value="GENERATED">GENERATED</option>
+                      <option value="SUBMITTED">SUBMITTED</option>
+                      <option value="APPROVED">APPROVED</option>
+                      <option value="PAID">PAID</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
           <table className="w-full text-left text-xs">
             <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
@@ -864,37 +920,58 @@ export function FinancePage() {
               ))}
             </tbody>
           </table>
-        </div>
+          </div>
+        </>
       )}
 
       {tab === 'expenses' && (
-        <div className="flex-1 min-h-0 scandi-card overflow-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
-              <tr>
-                <th className="px-4 py-3.5 font-semibold">Date</th>
-                <th className="px-4 py-3.5 font-semibold">Project</th>
-                <th className="px-4 py-3.5 font-semibold">Category</th>
-                <th className="px-4 py-3.5 font-semibold">Vendor / Description</th>
-                <th className="px-4 py-3.5 font-semibold">Amount</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#f4f3ef]">
-              {expenses.map((ex) => (
-                <tr key={ex.id} className="hover:bg-[#faf9f6]">
-                  <td className="px-4 py-3 text-[#71716d]">{formatDate(ex.expense_date)}</td>
-                  <td className="px-4 py-3 font-bold text-[#141a16]">{ex.work_order_number}</td>
-                  <td className="px-4 py-3 font-semibold text-[#1a4d3e]">{ex.category}</td>
-                  <td className="px-4 py-3">
-                    <div className="font-semibold text-[#141a16]">{ex.description}</div>
-                    <div className="text-[11px] text-[#71716d]">{ex.vendor_name || 'Direct'}</div>
-                  </td>
-                  <td className="px-4 py-3 font-bold text-[#141a16]">{formatINR(ex.amount)}</td>
+        <>
+          <div className="md:hidden space-y-2.5 pb-2">
+            {expenses.map((ex) => (
+              <div key={ex.id} className="scandi-card p-4 space-y-1.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-bold text-[#141a16]">{ex.work_order_number}</div>
+                    <div className="text-[11px] text-[#1a4d3e] font-semibold">
+                      {ex.category} · {formatDate(ex.expense_date)}
+                    </div>
+                  </div>
+                  <div className="font-extrabold text-[#141a16]">{formatINR(ex.amount)}</div>
+                </div>
+                <div className="font-semibold text-[#141a16]">{ex.description}</div>
+                <div className="text-[11px] text-[#71716d]">{ex.vendor_name || 'Direct'}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
+                <tr>
+                  <th className="px-4 py-3.5 font-semibold">Date</th>
+                  <th className="px-4 py-3.5 font-semibold">Project</th>
+                  <th className="px-4 py-3.5 font-semibold">Category</th>
+                  <th className="px-4 py-3.5 font-semibold">Vendor / Description</th>
+                  <th className="px-4 py-3.5 font-semibold">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y divide-[#f4f3ef]">
+                {expenses.map((ex) => (
+                  <tr key={ex.id} className="hover:bg-[#faf9f6]">
+                    <td className="px-4 py-3 text-[#71716d]">{formatDate(ex.expense_date)}</td>
+                    <td className="px-4 py-3 font-bold text-[#141a16]">{ex.work_order_number}</td>
+                    <td className="px-4 py-3 font-semibold text-[#1a4d3e]">{ex.category}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-semibold text-[#141a16]">{ex.description}</div>
+                      <div className="text-[11px] text-[#71716d]">{ex.vendor_name || 'Direct'}</div>
+                    </td>
+                    <td className="px-4 py-3 font-bold text-[#141a16]">{formatINR(ex.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {paymentBill && (
@@ -978,7 +1055,7 @@ export function FinancePage() {
                 className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] placeholder-[#9c9b96] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Bill Type</label>
                 <select
