@@ -298,7 +298,7 @@ export function ProjectDetailPage() {
                   value={item.assigned_to || ''}
                   onChange={(e) => assignChecklistItem(item.id, e.target.value)}
                   aria-label={`Assign ${item.title}`}
-                  className="px-3 py-1.5 text-[11px] font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16] flex-1 sm:flex-initial max-w-[200px]"
+                  className="px-3 py-1.5 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16] flex-1 sm:flex-initial max-w-[230px]"
                 >
                   <option value="">Unassigned</option>
                   {data.assignees.map((a) => (

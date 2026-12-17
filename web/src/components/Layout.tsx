@@ -16,6 +16,7 @@ import {
   HardHat,
   BookOpen,
   ChevronRight,
+  CalendarDays,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api, UserRole } from '../lib/api';
@@ -106,7 +107,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Tenders',
     subtitle: 'Manage government bids, EMD payments, refunds, and work order awards',
     icon: FileSpreadsheet,
-    roles: ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT'],
+    roles: ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT', 'PROJECT_MANAGER'],
   },
   {
     to: '/projects',
@@ -126,6 +127,13 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Site Attendance',
     subtitle: 'Daily employee muster roll and monthly site summaries',
     icon: Users,
+  },
+  {
+    to: '/muster-register',
+    label: 'Monthly Muster',
+    subtitle: 'Full-month 1–31 attendance register & green/red calendar view',
+    icon: CalendarDays,
+    roles: ['SUPER_ADMIN', 'SITE_MANAGER'],
   },
   {
     to: '/audit',
@@ -223,7 +231,7 @@ export function Layout() {
     Promise.all([
       api<typeof searchIndex.projects>('/projects').catch(() => []),
       api<typeof searchIndex.employees>('/attendance/employees').catch(() => []),
-      user && ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT'].includes(user.role)
+      user && ['SUPER_ADMIN', 'TENDER_MANAGER', 'ACCOUNTANT', 'PROJECT_MANAGER'].includes(user.role)
         ? api<typeof searchIndex.tenders>('/tenders').catch(() => [])
         : Promise.resolve([]),
       user && ['SUPER_ADMIN', 'ACCOUNTANT', 'PROJECT_MANAGER'].includes(user.role)
@@ -598,14 +606,14 @@ export function Layout() {
               <Menu className="w-5 h-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="text-xl sm:text-[26px] font-bold tracking-tight text-[#141a16] leading-tight truncate">
+              <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#141a16] leading-tight truncate">
                 {activeNav?.label}
               </h1>
-              <p className="text-[11px] sm:text-xs text-[#71716d] mt-0.5 line-clamp-2 sm:truncate">{activeNav?.subtitle}</p>
+              <p className="text-xs sm:text-sm text-[#71716d] mt-0.5 line-clamp-2 sm:truncate">{activeNav?.subtitle}</p>
             </div>
           </div>
 
-          <div className="relative w-full max-w-2xl lg:max-w-none lg:w-[480px] xl:w-[560px] shrink-0 order-3 lg:order-2 mx-auto">
+          <div className="relative w-full max-w-2xl lg:max-w-none lg:w-[500px] xl:w-[580px] shrink-0 order-3 lg:order-2 mx-auto">
             <form
               data-tour="global-search"
               onSubmit={handleGlobalSearch}
@@ -629,9 +637,10 @@ export function Layout() {
               />
               <button
                 type="submit"
-                className="w-9 h-9 rounded-full bg-[#141a16] text-white flex items-center justify-center hover:bg-[#1a4d3e] transition shrink-0"
+                aria-label="Search"
+                className="w-10 h-10 rounded-full bg-[#141a16] text-white flex items-center justify-center hover:bg-[#1a4d3e] transition shrink-0"
               >
-                <Search className="w-4 h-4" />
+                <Search className="w-[18px] h-[18px]" />
               </button>
             </form>
 
@@ -704,7 +713,7 @@ export function Layout() {
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#dc2626] text-white text-[10px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-1 min-w-[20px] h-5 px-1 rounded-full bg-[#dc2626] text-white text-[11px] font-bold flex items-center justify-center">
                     {unreadCount}
                   </span>
                 )}

@@ -13,7 +13,7 @@ export function StatusBadge({ value }: { value: string }) {
   }
 
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cls}`}>
+    <span className={`inline-flex items-center whitespace-nowrap px-3 py-1 rounded-full text-xs font-semibold border ${cls}`}>
       {value.replace(/_/g, ' ')}
     </span>
   );

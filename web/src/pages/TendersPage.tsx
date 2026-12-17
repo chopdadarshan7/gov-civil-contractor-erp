@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Plus, Award, Download, Search, CheckCircle2, Clock, SlidersHorizontal } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Plus, Award, Download, Search, CheckCircle2, Clock, SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import { api, downloadExport, formatDate, formatINR } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
 import { Modal } from '../components/Modal';
@@ -24,9 +24,12 @@ interface Tender {
   status: string;
   assigned_manager_id?: string | null;
   assigned_manager_name: string | null;
+  assigned_by_name?: string | null;
   total_expenses: string;
   requirements_notes?: string;
   project_id: string | null;
+  project_manager_id?: string | null;
+  project_manager_name?: string | null;
   work_order_number: string | null;
 }
 
@@ -85,12 +88,6 @@ const TITLE_SUGGESTIONS: Record<string, string[]> = {
   ],
 };
 
-const NOTE_PRESETS = [
-  'Class-A civil contractor registration, ISO 9001, 5-year relevant experience required.',
-  'NHAI Grade-A registration, own hot-mix plant & 3-year highway turnover compliance.',
-  'Municipal Class-I registration, EPF/ESIC, CAR insurance & PBG 5% on award.',
-];
-
 export function TendersPage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -140,7 +137,7 @@ export function TendersPage() {
     totalExpenses: '25000',
     submissionDeadline: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
     assignedManagerId: '',
-    requirementsNotes: NOTE_PRESETS[0],
+    requirementsNotes: 'Class-A civil contractor registration, ISO 9001, 5-year relevant experience required.',
   });
 
   function openCreateModal() {
@@ -288,69 +285,77 @@ export function TendersPage() {
   return (
     <div className="lg:h-full flex flex-col gap-3">
       {/* Filters & Actions Bar */}
-      <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[260px]">
-          <div className="relative flex-1 min-w-[180px] w-full sm:w-auto">
-            <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-2.5" />
-            <input
-              type="text"
-              placeholder="Search tender no, title, or department..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && load()}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
-            />
+      <div className="shrink-0 scandi-card p-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 flex-1 min-w-0">
+          <div className="flex items-center gap-2 w-full sm:flex-1 sm:min-w-[240px]">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-3" />
+              <input
+                type="text"
+                placeholder="Search tender no, title, or department..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && load()}
+                className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={load}
+              className="shrink-0 px-5 py-2.5 rounded-full bg-[#141a16] hover:bg-[#1a4d3e] text-white text-xs font-semibold transition"
+            >
+              Search
+            </button>
           </div>
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
-          >
-            <option value="">All Statuses</option>
-            <option value="ASSIGNED">Assigned to Manager</option>
-            <option value="DRAFT">Draft</option>
-            <option value="SUBMITTED">Submitted</option>
-            <option value="TECHNICAL_OPENED">Technical Opened</option>
-            <option value="FINANCIAL_OPENED">Financial Opened</option>
-            <option value="WON">Won</option>
-            <option value="REJECTED">Rejected</option>
-          </select>
-          <select
-            value={emdFilter}
-            onChange={(e) => setEmdFilter(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
-          >
-            <option value="">All EMD Statuses</option>
-            <option value="PENDING">EMD Pending</option>
-            <option value="PAID">EMD Paid</option>
-            <option value="REFUND_REQUESTED">Refund Requested</option>
-            <option value="REFUNDED">Refunded</option>
-          </select>
-          <button
-            onClick={load}
-            className="px-4 py-2 rounded-full bg-[#141a16] text-white text-xs font-semibold"
-          >
-            Search
-          </button>
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-full sm:w-auto min-w-0 px-3.5 py-2.5 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
+            >
+              <option value="">All Statuses</option>
+              <option value="ASSIGNED">Assigned to Manager</option>
+              <option value="DRAFT">Draft</option>
+              <option value="SUBMITTED">Submitted</option>
+              <option value="TECHNICAL_OPENED">Technical Opened</option>
+              <option value="FINANCIAL_OPENED">Financial Opened</option>
+              <option value="WON">Won</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+            <select
+              value={emdFilter}
+              onChange={(e) => setEmdFilter(e.target.value)}
+              className="w-full sm:w-auto min-w-0 px-3.5 py-2.5 text-xs font-semibold rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
+            >
+              <option value="">All EMD Statuses</option>
+              <option value="PENDING">EMD Pending</option>
+              <option value="PAID">EMD Paid</option>
+              <option value="REFUND_REQUESTED">Refund Requested</option>
+              <option value="REFUNDED">Refunded</option>
+            </select>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:shrink-0">
           <button
+            type="button"
             onClick={() => downloadExport('tenders', 'xlsx')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-xs font-semibold text-[#141a16]"
+            className="flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-xs font-semibold text-[#141a16] transition whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" /> CSV
           </button>
           <button
+            type="button"
             onClick={() => downloadExport('tenders', 'pdf')}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-xs font-semibold text-[#141a16]"
+            className="flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-xs font-semibold text-[#141a16] transition whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" /> PDF
           </button>
           {canCreateTender && (
             <button
+              type="button"
               onClick={openCreateModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold transition"
+              className="flex-1 sm:flex-none justify-center inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-semibold transition whitespace-nowrap"
             >
               <Plus className="w-4 h-4" /> {isAdmin ? 'Assign Tender' : 'Register Tender'}
             </button>
@@ -381,7 +386,7 @@ export function TendersPage() {
             </div>
             <span className="text-[11px] text-[#92400e]">Visible until marked Refunded</span>
           </div>
-          <div className="flex flex-wrap gap-2 max-h-24 overflow-y-auto">
+          <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
             {pendingRefundTenders.map((pt) => (
               <div
                 key={pt.id}
@@ -423,8 +428,14 @@ export function TendersPage() {
                   {t.department} · {t.category} · {t.location}
                 </div>
                 <div className="text-[11px] font-semibold text-[#1a4d3e] mt-0.5">
-                  Manager: {t.assigned_manager_name || 'Unassigned'}
+                  Mgr: {t.assigned_manager_name || 'Unassigned'}
+                  {t.assigned_by_name ? ` (Assigned by ${t.assigned_by_name})` : ''}
                 </div>
+                {t.project_manager_name && (
+                  <div className="text-[11px] font-semibold text-[#52524e]">
+                    Project Mgr: {t.project_manager_name}
+                  </div>
+                )}
               </div>
               <StatusBadge value={t.status} />
             </div>
@@ -466,8 +477,14 @@ export function TendersPage() {
             )}
 
             {isAdmin && !t.project_id && (
-              <div className="pt-1 border-t border-[#f0efe9] flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-[#71716d]">Assign Manager</span>
+              <div className="pt-1 border-t border-[#f0efe9] flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#71716d]">
+                  {t.assigned_manager_id ? (
+                    <span className="px-2 py-0.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] font-bold">Assigned</span>
+                  ) : (
+                    'Assign Manager'
+                  )}
+                </span>
                 <select
                   value={t.assigned_manager_id || ''}
                   onChange={(e) => e.target.value && updateTenderField(t.id, { assignedManagerId: e.target.value })}
@@ -483,35 +500,69 @@ export function TendersPage() {
               </div>
             )}
 
-            {isTenderManager && !t.project_id && (
-              <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#f0efe9]">
-                <button
-                  type="button"
-                  onClick={() => openProcessModal(t)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-white text-[11px] font-semibold transition ${
-                    ['ASSIGNED', 'DRAFT'].includes(t.status)
-                      ? 'bg-[#1a4d3e] hover:bg-[#141a16]'
-                      : 'bg-[#141a16] hover:bg-[#1a4d3e]'
-                  }`}
+            {t.project_id && (
+              <div className="pt-1 border-t border-[#f0efe9] flex flex-wrap items-center justify-between gap-2">
+                <span className="px-2.5 py-1 rounded-full bg-[#e8f5ee] border border-[#bbf7d0] text-[#1a4d3e] text-[11px] font-bold">
+                  Assigned{t.project_manager_name ? ` · PM ${t.project_manager_name}` : ` · ${t.assigned_manager_name || 'WO Issued'}`}
+                </span>
+                <Link
+                  to={`/projects/${t.project_id}`}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#141a16] hover:bg-[#1a4d3e] text-white text-[11px] font-bold transition"
                 >
-                  <SlidersHorizontal className="w-3 h-3" />{' '}
-                  {['ASSIGNED', 'DRAFT'].includes(t.status) ? 'Fill & Submit' : 'Steps'}
-                </button>
-                {t.status === 'FINANCIAL_OPENED' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAwardTender(t);
-                      setAwardForm({
-                        ...awardForm,
-                        workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
-                        contractAmount: t.quotation_amount,
-                      });
-                    }}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-[11px] font-semibold transition"
+                  Open {t.work_order_number || 'Project'} <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            )}
+
+            {isTenderManager && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#f0efe9]">
+                {!t.project_id && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => openProcessModal(t)}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-white text-[11px] font-semibold transition ${
+                        ['ASSIGNED', 'DRAFT'].includes(t.status)
+                          ? 'bg-[#1a4d3e] hover:bg-[#141a16]'
+                          : 'bg-[#141a16] hover:bg-[#1a4d3e]'
+                      }`}
+                    >
+                      <SlidersHorizontal className="w-3 h-3" />{' '}
+                      {['ASSIGNED', 'DRAFT'].includes(t.status) ? 'Fill & Submit' : 'Steps'}
+                    </button>
+                    {t.status === 'FINANCIAL_OPENED' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAwardTender(t);
+                          setAwardForm({
+                            ...awardForm,
+                            workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
+                            contractAmount: t.quotation_amount,
+                            projectManagerId: t.project_manager_id || '',
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-[11px] font-semibold transition"
+                      >
+                        <Award className="w-3.5 h-3.5" /> Award WO
+                      </button>
+                    )}
+                  </>
+                )}
+                {t.status !== 'REJECTED' && (
+                  <select
+                    value={t.project_manager_id || ''}
+                    onChange={(e) => e.target.value && updateTenderField(t.id, { projectManagerId: e.target.value })}
+                    aria-label={`Assign Project Manager for ${t.tender_number}`}
+                    className="px-3 py-1.5 rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[11px] font-semibold text-[#141a16]"
                   >
-                    <Award className="w-3.5 h-3.5" /> Award WO
-                  </button>
+                    <option value="">Assign Project Mgr</option>
+                    {users
+                      .filter((u) => u.role === 'PROJECT_MANAGER')
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>{u.full_name}</option>
+                      ))}
+                  </select>
                 )}
               </div>
             )}
@@ -521,7 +572,7 @@ export function TendersPage() {
 
       {/* Scrollable Table with Sticky Black Header */}
       <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full text-left text-sm">
           <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
             <tr>
               <th className="px-4 py-3.5 font-semibold">Tender</th>
@@ -546,7 +597,13 @@ export function TendersPage() {
                   <div className="text-[11px] text-[#71716d]">{t.category} · {t.location}</div>
                   <div className="text-[11px] font-semibold text-[#1a4d3e] mt-0.5">
                     Mgr: {t.assigned_manager_name || 'Unassigned'}
+                    {t.assigned_by_name ? ` · By ${t.assigned_by_name}` : ''}
                   </div>
+                  {t.project_manager_name && (
+                    <div className="text-[11px] font-semibold text-[#52524e]">
+                      PM: {t.project_manager_name}
+                    </div>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <div className="font-semibold text-[#141a16]">
@@ -579,50 +636,90 @@ export function TendersPage() {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  {isAdmin && !t.project_id && (
-                    <select
-                      value={t.assigned_manager_id || ''}
-                      onChange={(e) => e.target.value && updateTenderField(t.id, { assignedManagerId: e.target.value })}
-                      aria-label={`Assign manager for ${t.tender_number}`}
-                      className="px-2.5 py-1.5 rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[11px] font-semibold text-[#141a16]"
-                    >
-                      <option value="">Assign Manager</option>
-                      {users
-                        .filter((u) => u.role === 'TENDER_MANAGER')
-                        .map((u) => (
-                          <option key={u.id} value={u.id}>{u.full_name}</option>
-                        ))}
-                    </select>
-                  )}
-                  {isTenderManager && !t.project_id && (
+                  {t.project_id && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => openProcessModal(t)}
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-white text-[11px] font-semibold transition ${
-                          ['ASSIGNED', 'DRAFT'].includes(t.status)
-                            ? 'bg-[#1a4d3e] hover:bg-[#141a16]'
-                            : 'bg-[#141a16] hover:bg-[#1a4d3e]'
-                        }`}
+                      <span className="px-2.5 py-1 rounded-full bg-[#e8f5ee] border border-[#bbf7d0] text-[#1a4d3e] text-[11px] font-bold">
+                        {t.project_manager_name ? `PM · ${t.project_manager_name}` : 'Awarded'}
+                      </span>
+                      <Link
+                        to={`/projects/${t.project_id}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#141a16] hover:bg-[#1a4d3e] text-white text-[11px] font-semibold transition"
                       >
-                        <SlidersHorizontal className="w-3 h-3" />{' '}
-                        {['ASSIGNED', 'DRAFT'].includes(t.status) ? 'Fill & Submit' : 'Steps'}
-                      </button>
-                      {t.status === 'FINANCIAL_OPENED' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAwardTender(t);
-                            setAwardForm({
-                              ...awardForm,
-                              workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
-                              contractAmount: t.quotation_amount,
-                            });
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-[11px] font-semibold transition"
+                        Open WO <ArrowUpRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  )}
+                  {isAdmin && !t.project_id && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {t.assigned_manager_id && (
+                        <span className="px-2.5 py-1 rounded-full bg-[#e8f5ee] border border-[#bbf7d0] text-[#1a4d3e] text-[11px] font-bold">
+                          Assigned
+                        </span>
+                      )}
+                      <select
+                        value={t.assigned_manager_id || ''}
+                        onChange={(e) => e.target.value && updateTenderField(t.id, { assignedManagerId: e.target.value })}
+                        aria-label={`Assign manager for ${t.tender_number}`}
+                        className="px-2.5 py-1.5 rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[11px] font-semibold text-[#141a16]"
+                      >
+                        <option value="">Assign Manager</option>
+                        {users
+                          .filter((u) => u.role === 'TENDER_MANAGER')
+                          .map((u) => (
+                            <option key={u.id} value={u.id}>{u.full_name}</option>
+                          ))}
+                      </select>
+                    </div>
+                  )}
+                  {isTenderManager && (
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      {!t.project_id && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openProcessModal(t)}
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-white text-[11px] font-semibold transition ${
+                              ['ASSIGNED', 'DRAFT'].includes(t.status)
+                                ? 'bg-[#1a4d3e] hover:bg-[#141a16]'
+                                : 'bg-[#141a16] hover:bg-[#1a4d3e]'
+                            }`}
+                          >
+                            <SlidersHorizontal className="w-3 h-3" />{' '}
+                            {['ASSIGNED', 'DRAFT'].includes(t.status) ? 'Fill & Submit' : 'Steps'}
+                          </button>
+                          {t.status === 'FINANCIAL_OPENED' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAwardTender(t);
+                                setAwardForm({
+                                  ...awardForm,
+                                  workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
+                                  contractAmount: t.quotation_amount,
+                                  projectManagerId: t.project_manager_id || '',
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-[11px] font-semibold transition"
+                            >
+                              <Award className="w-3.5 h-3.5" /> Award WO
+                            </button>
+                          )}
+                        </>
+                      )}
+                      {t.status !== 'REJECTED' && (
+                        <select
+                          value={t.project_manager_id || ''}
+                          onChange={(e) => e.target.value && updateTenderField(t.id, { projectManagerId: e.target.value })}
+                          aria-label={`Assign Project Manager for ${t.tender_number}`}
+                          className="px-2.5 py-1.5 rounded-full bg-[#f4f3ef] border border-[#e7e6e1] text-[11px] font-semibold text-[#141a16]"
                         >
-                          <Award className="w-3.5 h-3.5" /> Award WO
-                        </button>
+                          <option value="">Assign Project Mgr</option>
+                          {users
+                            .filter((u) => u.role === 'PROJECT_MANAGER')
+                            .map((u) => (
+                              <option key={u.id} value={u.id}>{u.full_name}</option>
+                            ))}
+                        </select>
                       )}
                     </div>
                   )}
@@ -878,7 +975,7 @@ export function TendersPage() {
                 >
                   <option value="">Select Manager</option>
                   {users
-                    .filter((u) => ['TENDER_MANAGER', 'SUPER_ADMIN'].includes(u.role))
+                    .filter((u) => u.role === 'TENDER_MANAGER')
                     .map((u) => (
                       <option key={u.id} value={u.id}>{u.full_name}</option>
                     ))}
@@ -887,19 +984,7 @@ export function TendersPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-[11px] font-bold text-[#71716d]">Requirements &amp; Eligibility</label>
-                <select
-                  onChange={(e) => e.target.value && setForm({ ...form, requirementsNotes: e.target.value })}
-                  defaultValue=""
-                  className="text-[10px] font-semibold text-[#141a16] border border-[#e7e6e1] rounded-full px-2.5 py-1 bg-[#f9f8f5]"
-                >
-                  <option value="" disabled>Insert preset...</option>
-                  {NOTE_PRESETS.map((n, idx) => (
-                    <option key={idx} value={n}>Preset {idx + 1}: {n.slice(0, 28)}...</option>
-                  ))}
-                </select>
-              </div>
+              <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Requirements &amp; Eligibility</label>
               <textarea
                 placeholder="Tender requirements & eligibility notes..."
                 rows={2}
@@ -1111,6 +1196,7 @@ export function TendersPage() {
                       ...awardForm,
                       workOrderNumber: `WO-2026-${Math.floor(100 + Math.random() * 899)}`,
                       contractAmount: target.quotation_amount,
+                      projectManagerId: target.project_manager_id || '',
                     });
                   }}
                   className="px-3 py-1.5 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition disabled:opacity-40 focus:outline-none"

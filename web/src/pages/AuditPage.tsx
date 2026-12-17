@@ -40,7 +40,7 @@ export function AuditPage() {
       </div>
 
       <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
-        <table className="w-full text-left text-xs">
+        <table className="w-full text-left text-sm">
           <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
             <tr>
               <th className="px-4 py-3.5 font-semibold">Timestamp</th>

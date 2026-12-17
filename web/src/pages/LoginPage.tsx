@@ -51,7 +51,7 @@ const ROLE_OPTIONS = [
     role: 'SUPER_ADMIN',
     label: 'Super Admin',
     email: 'owner@civilerp.gov.in',
-    summary: 'Full visibility across all 24 tenders, 12 sites, finance & audit logs.',
+    summary: 'Full visibility across all tenders, project sites, finance & audit logs.',
     steps: ['1. Dashboard overview', '2. Track Tenders & Projects', '3. View Attendance & Finance'],
   },
   {
@@ -86,7 +86,7 @@ const ROLE_OPTIONS = [
     role: 'SITE_STAFF',
     label: 'Site Staff',
     email: 'site.001@civilerp.gov.in',
-    summary: 'Individual employee login (12 staff accounts) to view only your own daily & monthly attendance.',
+    summary: 'Individual employee login (auto-created when added in Site Attendance) to view only your own daily & monthly attendance.',
     steps: ['1. Open Site Attendance', '2. View Your Daily Status', '3. Check Monthly Summary'],
   },
 ];
@@ -355,7 +355,7 @@ export function LoginPage() {
               </button>
             </div>
 
-            {roleAccounts.length > 0 && (
+            {roleAccounts.length > 0 ? (
               <div className="space-y-1.5">
                 <div className="text-[11px] font-semibold text-[#52524e]">
                   Select Account ({roleAccounts.length}):
@@ -387,6 +387,10 @@ export function LoginPage() {
                     );
                   })}
                 </div>
+              </div>
+            ) : selectedRole === 'SITE_STAFF' && (
+              <div className="px-3 py-2 rounded-xl bg-white border border-[#e7e6e1] text-[11px] text-[#71716d]">
+                No site employees added yet — add an employee in <strong className="text-[#141a16]">Site Attendance</strong> to create their login here.
               </div>
             )}
 

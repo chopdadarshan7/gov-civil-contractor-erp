@@ -1,4 +1,4 @@
-import { loadDb, saveDb, UserRole } from './mockDb';
+import { ensureEmployeeUser, loadDb, saveDb, UserRole } from './mockDb';
 
 export type { UserRole };
 
@@ -164,12 +164,7 @@ export async function api<T = unknown>(
 
   // --- AUTH ---
   if (pathname === '/auth/login' && method === 'POST') {
-    const rawEmail = String(body.email || '').trim().toLowerCase();
-    const aliasMap: Record<string, string> = {
-      'site.pune@civilerp.gov.in': 'site.001@civilerp.gov.in',
-      'site.nashik@civilerp.gov.in': 'site.002@civilerp.gov.in',
-    };
-    const email = aliasMap[rawEmail] || rawEmail;
+    const email = String(body.email || '').trim().toLowerCase();
     const found = db.users.find((u) => u.email.toLowerCase() === email);
     if (!found || !body.password) {
       throw new Error('Invalid credentials');
@@ -243,7 +238,13 @@ export async function api<T = unknown>(
   }
 
   if (pathname === '/auth/users') {
-    return db.users as T;
+    const activeEmpUserIds = new Set(db.employees.map((e) => e.user_id).filter(Boolean));
+    return [...db.users].sort((a, b) => {
+      if (a.role === 'SITE_STAFF' && b.role === 'SITE_STAFF') {
+        return Number(activeEmpUserIds.has(b.id)) - Number(activeEmpUserIds.has(a.id));
+      }
+      return 0;
+    }) as T;
   }
 
   // --- DASHBOARD ---
@@ -316,6 +317,11 @@ export async function api<T = unknown>(
     const emdStatus = params.get('emdStatus') || '';
     const search = (params.get('search') || '').trim().toLowerCase();
     const list = db.tenders.filter((t) => {
+      if (user?.role === 'PROJECT_MANAGER') {
+        const linkedProj = t.project_id ? db.projects.find((p) => p.id === t.project_id) : undefined;
+        const pmId = t.project_manager_id ?? linkedProj?.project_manager_id ?? null;
+        if (pmId !== user.id) return false;
+      }
       if (status && t.status !== status) return false;
       if (emdStatus && t.emd_status !== emdStatus) return false;
       if (search && !`${t.tender_number} ${t.title} ${t.department} ${t.location}`.toLowerCase().includes(search)) {
@@ -323,7 +329,14 @@ export async function api<T = unknown>(
       }
       return true;
     });
-    return list as T;
+    return list.map((t) => {
+      const linkedProj = t.project_id ? db.projects.find((p) => p.id === t.project_id) : undefined;
+      return {
+        ...t,
+        project_manager_id: t.project_manager_id ?? linkedProj?.project_manager_id ?? null,
+        project_manager_name: t.project_manager_name ?? linkedProj?.project_manager_name ?? null,
+      };
+    }) as T;
   }
 
   if (pathname === '/tenders' && method === 'POST') {
@@ -353,9 +366,12 @@ export async function api<T = unknown>(
       status: isAdminAssign ? 'ASSIGNED' : 'SUBMITTED',
       assigned_manager_id: mgr?.id || body.assignedManagerId || user?.id || null,
       assigned_manager_name: mgr?.full_name || user?.fullName || null,
+      assigned_by_name: isAdminAssign && mgr ? user?.fullName || 'Owner' : null,
       total_expenses: isAdminAssign ? '0' : String(body.totalExpenses || 0),
       requirements_notes: body.requirementsNotes,
       project_id: null,
+      project_manager_id: null,
+      project_manager_name: null,
       work_order_number: null,
       created_at: new Date().toISOString(),
     };
@@ -394,10 +410,13 @@ export async function api<T = unknown>(
     const t = db.tenders.find((x) => x.id === tenderAwardMatch[1]);
     if (!t) throw new Error('Tender not found');
     const pid = `prj-${Date.now()}`;
-    const pm = db.users.find((u) => u.id === body.projectManagerId);
+    const effectivePmId = body.projectManagerId || t.project_manager_id || '';
+    const pm = db.users.find((u) => u.id === effectivePmId);
     t.status = 'WON';
     t.financial_bid_status = 'L1_LOWEST';
     t.project_id = pid;
+    t.project_manager_id = pm?.id || null;
+    t.project_manager_name = pm?.full_name || null;
     t.work_order_number = body.workOrderNumber;
 
     const proj = {
@@ -416,12 +435,25 @@ export async function api<T = unknown>(
       financial_progress: '0',
       status: 'ACTIVE',
       completion_certificate_status: 'PENDING',
-      project_manager_id: body.projectManagerId || null,
+      project_manager_id: pm?.id || null,
       project_manager_name: pm?.full_name || null,
-      assigned_staff_ids: body.projectManagerId ? [body.projectManagerId] : [],
+      assigned_staff_ids: pm?.id ? [pm.id] : [],
       created_at: new Date().toISOString(),
     };
     db.projects.unshift(proj);
+    db.notifications.unshift({
+      id: `n-wo-${Date.now()}`,
+      title: `Work Order Created (${proj.work_order_number})`,
+      message: `${user.fullName} awarded ${t.tender_number} (${t.title})${pm ? ` and assigned PM ${pm.full_name}` : ''}.`,
+      severity: 'INFO',
+      is_read: false,
+      link: `/projects/${pid}`,
+      target_roles: ['SUPER_ADMIN', 'PROJECT_MANAGER'],
+      project_id: pid,
+    });
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('civil-erp-notifications-updated'));
+    }
     saveDb(db);
     addAudit('TENDER_AWARDED_TO_PROJECT', 'PROJECT', { workOrderNumber: body.workOrderNumber });
     return proj as T;
@@ -436,6 +468,51 @@ export async function api<T = unknown>(
       Object.keys(body).length === 1 && body.emdStatus !== undefined;
     const onlyManagerAssign =
       Object.keys(body).length === 1 && body.assignedManagerId !== undefined;
+    const onlyProjectManagerAssign =
+      Object.keys(body).length === 1 && body.projectManagerId !== undefined;
+
+    if (onlyProjectManagerAssign) {
+      if (!['TENDER_MANAGER', 'SUPER_ADMIN'].includes(user?.role || '')) {
+        throw new Error('Only Tender Manager or Admin can assign a Project Manager');
+      }
+      const pm = db.users.find(
+        (u) => u.id === body.projectManagerId && ['PROJECT_MANAGER', 'SUPER_ADMIN'].includes(u.role)
+      );
+      if (!pm) throw new Error('Selected Project Manager not found');
+      t.project_manager_id = pm.id;
+      t.project_manager_name = pm.full_name;
+      if (t.project_id) {
+        const linkedProj = db.projects.find((p) => p.id === t.project_id);
+        if (linkedProj) {
+          linkedProj.project_manager_id = pm.id;
+          linkedProj.project_manager_name = pm.full_name;
+          if (!linkedProj.assigned_staff_ids.includes(pm.id)) {
+            linkedProj.assigned_staff_ids.push(pm.id);
+          }
+        }
+      }
+      const ownerIds = db.users.filter((u) => u.role === 'SUPER_ADMIN').map((u) => u.id);
+      db.notifications.unshift({
+        id: `n-pm-${Date.now()}`,
+        title: `Project Manager Assigned (${t.work_order_number || t.tender_number})`,
+        message: `${user?.fullName || 'Tender Manager'} assigned "${t.title}" to Project Manager ${pm.full_name}.`,
+        severity: 'INFO',
+        is_read: false,
+        link: t.project_id ? `/projects/${t.project_id}` : '/tenders',
+        target_roles: ['SUPER_ADMIN', 'PROJECT_MANAGER'],
+        target_user_ids: Array.from(new Set([...ownerIds, pm.id])),
+        project_id: t.project_id || undefined,
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('civil-erp-notifications-updated'));
+      }
+      saveDb(db);
+      addAudit('PROJECT_MANAGER_ASSIGNED', 'TENDER', {
+        tenderNumber: t.tender_number,
+        projectManager: pm.full_name,
+      });
+      return t as T;
+    }
 
     if (onlyManagerAssign) {
       if (user?.role !== 'SUPER_ADMIN') {
@@ -445,6 +522,7 @@ export async function api<T = unknown>(
       if (!mgr) throw new Error('Selected Tender Manager not found');
       t.assigned_manager_id = mgr.id;
       t.assigned_manager_name = mgr.full_name;
+      t.assigned_by_name = user.fullName;
       if (t.status === 'DRAFT') t.status = 'ASSIGNED';
       db.notifications.unshift({
         id: `n-tnd-${Date.now()}`,
@@ -726,14 +804,19 @@ export async function api<T = unknown>(
       work_order_number: p?.work_order_number || null,
     };
     db.employees.push(emp);
+    ensureEmployeeUser(db, emp);
     saveDb(db);
     addAudit('EMPLOYEE_ADDED', 'EMPLOYEE', { employeeCode: emp.employee_code });
     return emp as T;
   }
 
   if (pathname === '/attendance' && method === 'GET') {
+    const month = params.get('month');
     const date = params.get('date') || new Date().toISOString().slice(0, 10);
     const scopedEmpIds = new Set(getScopedEmployees(db, user).map((e) => e.id));
+    if (month) {
+      return db.attendance.filter((a) => a.attendance_date.startsWith(month) && scopedEmpIds.has(a.employee_id)) as T;
+    }
     return db.attendance.filter((a) => a.attendance_date === date && scopedEmpIds.has(a.employee_id)) as T;
   }
 
@@ -831,6 +914,7 @@ export async function api<T = unknown>(
     const existing = db.attendance.find((a) => a.employee_id === body.employeeId && a.attendance_date === date);
     if (existing) {
       existing.status = body.status;
+      existing.check_in_time = body.status === 'ABSENT' || body.status === 'LEAVE' ? null : '09:00 AM';
       saveDb(db);
       return existing as T;
     }

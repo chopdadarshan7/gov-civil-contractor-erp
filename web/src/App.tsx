@@ -8,6 +8,7 @@ import { ProjectsPage } from './pages/ProjectsPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { FinancePage } from './pages/FinancePage';
 import { AttendancePage } from './pages/AttendancePage';
+import { MusterRegisterPage } from './pages/MusterRegisterPage';
 import { AuditPage } from './pages/AuditPage';
 
 function ProtectedRoutes() {
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="/projects/:id" element={<ProjectDetailPage />} />
             <Route path="/finance" element={<FinancePage />} />
             <Route path="/attendance" element={<AttendancePage />} />
+            <Route path="/muster-register" element={<MusterRegisterPage />} />
             <Route path="/audit" element={<AuditPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

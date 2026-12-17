@@ -81,9 +81,12 @@ export interface LocalDb {
     status: string;
     assigned_manager_id: string | null;
     assigned_manager_name: string | null;
+    assigned_by_name?: string | null;
     total_expenses: string;
     requirements_notes?: string;
     project_id: string | null;
+    project_manager_id?: string | null;
+    project_manager_name?: string | null;
     work_order_number: string | null;
     created_at: string;
   }>;
@@ -227,10 +230,49 @@ export interface LocalDb {
   }>;
 }
 
-const STORAGE_KEY = 'civil_erp_standalone_db_v2';
+const STORAGE_KEY = 'civil_erp_standalone_db_v3';
+const LEGACY_KEYS = ['civil_erp_standalone_db_v2', 'civil_erp_clean_db_v1'];
 
 function isoOffset(days: number): string {
   return new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+}
+
+function seedPreviousMonthAttendance(
+  employees: LocalDb['employees'],
+  attendance: LocalDb['attendance'],
+  todayStr: string
+): boolean {
+  const monthPrefix = todayStr.slice(0, 7);
+  const todayDay = Number(todayStr.slice(8, 10));
+  const [y, m] = monthPrefix.split('-').map(Number);
+  let changed = false;
+
+  employees.forEach((emp, idx) => {
+    if (!emp.assigned_project_id) return;
+    const monthCount = attendance.filter(
+      (a) => a.employee_id === emp.id && a.attendance_date.startsWith(monthPrefix)
+    ).length;
+    if (monthCount > 1) return;
+
+    for (let day = 1; day < todayDay; day++) {
+      const dateStr = `${monthPrefix}-${String(day).padStart(2, '0')}`;
+      const weekday = new Date(y, m - 1, day).getDay();
+      if (weekday === 0) continue; // skip Sundays
+      if (attendance.some((a) => a.employee_id === emp.id && a.attendance_date === dateStr)) continue;
+      const roll = (idx + day * 3) % 14;
+      const status = roll === 0 ? 'ABSENT' : roll === 5 ? 'HALF_DAY' : roll === 11 ? 'LEAVE' : 'PRESENT';
+      attendance.push({
+        id: `att-hist-${emp.id}-${dateStr}`,
+        employee_id: emp.id,
+        project_id: emp.assigned_project_id,
+        attendance_date: dateStr,
+        status,
+        check_in_time: status === 'ABSENT' || status === 'LEAVE' ? null : '08:45 AM',
+      });
+      changed = true;
+    }
+  });
+  return changed;
 }
 
 function createInitialDb(): LocalDb {
@@ -281,6 +323,21 @@ function createInitialDb(): LocalDb {
     'Regional Sports Complex Stadium & Track',
   ];
 
+  const projectConfigs = [
+    { idx: 0, wo: 'WO-2026-001', amt: 180000000, dur: 12, phys: 68, fin: 62, status: 'ACTIVE', pm: 'u-4', green: true },
+    { idx: 1, wo: 'WO-2026-002', amt: 92000000, dur: 10, phys: 54, fin: 48, status: 'ACTIVE', pm: 'u-4', green: false },
+    { idx: 2, wo: 'WO-2026-003', amt: 145000000, dur: 18, phys: 42, fin: 38, status: 'DELAYED', pm: 'u-5', green: false },
+    { idx: 3, wo: 'WO-2026-004', amt: 110000000, dur: 12, phys: 81, fin: 78, status: 'ACTIVE', pm: 'u-4', green: true },
+    { idx: 4, wo: 'WO-2026-005', amt: 76000000, dur: 9, phys: 95, fin: 90, status: 'COMPLETED', pm: 'u-5', green: true },
+    { idx: 5, wo: 'WO-2026-006', amt: 128000000, dur: 14, phys: 35, fin: 30, status: 'DELAYED', pm: 'u-5', green: false },
+    { idx: 6, wo: 'WO-2026-007', amt: 88000000, dur: 12, phys: 60, fin: 55, status: 'ACTIVE', pm: 'u-4', green: true },
+    { idx: 7, wo: 'WO-2026-008', amt: 64000000, dur: 8, phys: 72, fin: 66, status: 'ACTIVE', pm: 'u-4', green: false },
+    { idx: 8, wo: 'WO-2026-009', amt: 105000000, dur: 15, phys: 48, fin: 44, status: 'ACTIVE', pm: 'u-5', green: true },
+    { idx: 9, wo: 'WO-2026-010', amt: 132000000, dur: 16, phys: 29, fin: 25, status: 'ACTIVE', pm: 'u-5', green: false },
+    { idx: 10, wo: 'WO-2026-011', amt: 154000000, dur: 18, phys: 51, fin: 47, status: 'ACTIVE', pm: 'u-4', green: true },
+    { idx: 11, wo: 'WO-2026-012', amt: 52000000, dur: 6, phys: 88, fin: 84, status: 'ACTIVE', pm: 'u-5', green: false },
+  ];
+
   const tenders: LocalDb['tenders'] = [];
   for (let i = 0; i < 24; i++) {
     const estVal = i === 0 ? 185000000 : (45 + ((i * 17) % 140)) * 1000000;
@@ -288,6 +345,8 @@ function createInitialDb(): LocalDb {
     const emdAmt = Math.round(estVal * 0.02);
     const st = tenderStatuses[i];
     const subDays = i < 12 ? -120 + i * 5 : 10 + (i - 12) * 4;
+    const pmId = i < 12 ? projectConfigs[i].pm : null;
+    const pmName = pmId ? USERS.find((u) => u.id === pmId)?.full_name || null : null;
     tenders.push({
       id: `tnd-${i + 1}`,
       tender_number: `TND-2026-${String(i + 1).padStart(3, '0')}`,
@@ -306,27 +365,15 @@ function createInitialDb(): LocalDb {
       status: st,
       assigned_manager_id: 'u-2',
       assigned_manager_name: 'Anita Kulkarni',
+      assigned_by_name: 'Mahesh Rajgor',
       total_expenses: i < 8 ? String(25000 + i * 5000) : '0',
       project_id: i < 12 ? `prj-${i + 1}` : null,
+      project_manager_id: pmId,
+      project_manager_name: pmName,
       work_order_number: i < 12 ? `WO-2026-${String(i + 1).padStart(3, '0')}` : null,
       created_at: new Date(Date.now() - (24 - i) * 86400000).toISOString(),
     });
   }
-
-  const projectConfigs = [
-    { idx: 0, wo: 'WO-2026-001', amt: 180000000, dur: 12, phys: 68, fin: 62, status: 'ACTIVE', pm: 'u-4', green: true },
-    { idx: 1, wo: 'WO-2026-002', amt: 92000000, dur: 10, phys: 54, fin: 48, status: 'ACTIVE', pm: 'u-4', green: false },
-    { idx: 2, wo: 'WO-2026-003', amt: 145000000, dur: 18, phys: 42, fin: 38, status: 'DELAYED', pm: 'u-5', green: false },
-    { idx: 3, wo: 'WO-2026-004', amt: 110000000, dur: 12, phys: 81, fin: 78, status: 'ACTIVE', pm: 'u-4', green: true },
-    { idx: 4, wo: 'WO-2026-005', amt: 76000000, dur: 9, phys: 95, fin: 90, status: 'COMPLETED', pm: 'u-5', green: true },
-    { idx: 5, wo: 'WO-2026-006', amt: 128000000, dur: 14, phys: 35, fin: 30, status: 'DELAYED', pm: 'u-5', green: false },
-    { idx: 6, wo: 'WO-2026-007', amt: 88000000, dur: 12, phys: 60, fin: 55, status: 'ACTIVE', pm: 'u-4', green: true },
-    { idx: 7, wo: 'WO-2026-008', amt: 64000000, dur: 8, phys: 72, fin: 66, status: 'ACTIVE', pm: 'u-4', green: false },
-    { idx: 8, wo: 'WO-2026-009', amt: 105000000, dur: 15, phys: 48, fin: 44, status: 'ACTIVE', pm: 'u-5', green: true },
-    { idx: 9, wo: 'WO-2026-010', amt: 132000000, dur: 16, phys: 29, fin: 25, status: 'ACTIVE', pm: 'u-5', green: false },
-    { idx: 10, wo: 'WO-2026-011', amt: 154000000, dur: 18, phys: 51, fin: 47, status: 'ACTIVE', pm: 'u-4', green: true },
-    { idx: 11, wo: 'WO-2026-012', amt: 52000000, dur: 6, phys: 88, fin: 84, status: 'ACTIVE', pm: 'u-5', green: false },
-  ];
 
   const projects: LocalDb['projects'] = [];
   const checklists: LocalDb['checklists'] = [];
@@ -470,7 +517,6 @@ function createInitialDb(): LocalDb {
   const employees: LocalDb['employees'] = [];
   const attendance: LocalDb['attendance'] = [];
 
-  // Ensure every SITE_STAFF login maps 1-to-1 to their own employee record on their assigned site
   SITE_STAFF_ACCOUNTS.forEach((sa, idx) => {
     const p = projects.find((pr) => pr.id === sa.assigned_project_id) || projects[idx % projects.length];
     const eid = `emp-staff-${idx + 1}`;
@@ -523,12 +569,14 @@ function createInitialDb(): LocalDb {
     });
   });
 
+  seedPreviousMonthAttendance(employees, attendance, today);
+
   const attendanceSubmissions: LocalDb['attendanceSubmissions'] = [
     {
       id: 'sub-initial',
       attendance_date: today,
-      submitted_by_id: 'u-6',
-      submitted_by_name: 'Ramesh Yadav',
+      submitted_by_id: 'u-sm-1',
+      submitted_by_name: 'Harish Deshmukh',
       submitted_at: new Date().toISOString(),
       total_marked: attendance.length,
       present_count: attendance.filter((a) => a.status === 'PRESENT').length,
@@ -538,7 +586,7 @@ function createInitialDb(): LocalDb {
     },
   ];
 
-  return {
+  const db: LocalDb = {
     users: USERS,
     tenders,
     projects,
@@ -600,10 +648,72 @@ function createInitialDb(): LocalDb {
       },
     ],
   };
+
+  db.employees.forEach((emp) => {
+    ensureEmployeeUser(db, emp);
+  });
+  return db;
+}
+
+/** Ensures every site employee has a matching SITE_STAFF login and site access. */
+export function ensureEmployeeUser(db: LocalDb, emp: LocalDb['employees'][number]): boolean {
+  if (!db.users) return false;
+  let changed = false;
+  const proj = emp.assigned_project_id ? db.projects?.find((p) => p.id === emp.assigned_project_id) : undefined;
+  const siteLabel = emp.work_order_number
+    ? `${emp.work_order_number}${proj?.site_location ? ` · ${proj.site_location}` : ''}`
+    : null;
+
+  let user = db.users.find(
+    (u) =>
+      (emp.user_id && u.id === emp.user_id) ||
+      (u.role === 'SITE_STAFF' && u.full_name.trim().toLowerCase() === emp.full_name.trim().toLowerCase())
+  );
+
+  if (!user) {
+    const codeSlug = emp.employee_code.toLowerCase().replace(/[^a-z0-9]/g, '') || emp.id.toLowerCase();
+    let email = `${codeSlug}@civilerp.gov.in`;
+    let suffix = 2;
+    while (db.users.some((u) => u.email.toLowerCase() === email)) {
+      email = `${codeSlug}.${suffix}@civilerp.gov.in`;
+      suffix += 1;
+    }
+    user = {
+      id: emp.user_id || `u-emp-${emp.id}`,
+      full_name: emp.full_name,
+      email,
+      role: 'SITE_STAFF',
+      phone: emp.phone || '',
+      assigned_project_id: emp.assigned_project_id,
+      assigned_site_label: siteLabel,
+    };
+    db.users.push(user);
+    changed = true;
+  } else {
+    if (emp.assigned_project_id && user.assigned_project_id !== emp.assigned_project_id) {
+      user.assigned_project_id = emp.assigned_project_id;
+      changed = true;
+    }
+    if (siteLabel && user.assigned_site_label !== siteLabel) {
+      user.assigned_site_label = siteLabel;
+      changed = true;
+    }
+  }
+
+  if (emp.user_id !== user.id) {
+    emp.user_id = user.id;
+    changed = true;
+  }
+  if (proj && !proj.assigned_staff_ids.includes(user.id)) {
+    proj.assigned_staff_ids.push(user.id);
+    changed = true;
+  }
+  return changed;
 }
 
 export function loadDb(): LocalDb {
   try {
+    LEGACY_KEYS.forEach((k) => localStorage.removeItem(k));
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as LocalDb;
@@ -614,40 +724,10 @@ export function loadDb(): LocalDb {
           dirty = true;
         }
       });
-      parsed.auditLogs?.forEach((a) => {
-        if (a.actor_name === 'Rajesh Deshmukh') {
-          a.actor_name = 'Mahesh Rajgor';
-          dirty = true;
-        }
-      });
-      parsed.tenders?.forEach((t, idx) => {
-        if (!t.emd_number) {
-          t.emd_number = `EMD-DD-2026-${String(idx + 101)}`;
-          dirty = true;
-        }
-      });
       if (!parsed.attendanceSubmissions) {
         parsed.attendanceSubmissions = [];
         dirty = true;
       }
-      // Upgrade legacy u-6 / u-7 shared site logins to 12 dedicated per-site employee logins
-      if (parsed.users && !parsed.users.some((u) => u.id === 'u-site-12')) {
-        parsed.users = [
-          ...parsed.users.filter((u) => u.id !== 'u-6' && u.id !== 'u-7'),
-          ...SITE_STAFF_ACCOUNTS.filter((sa) => !parsed.users.some((u) => u.id === sa.id)),
-        ];
-        parsed.projects?.forEach((p) => {
-          const match = p.id.match(/^prj-(\d+)$/);
-          if (match) {
-            const siteUserId = `u-site-${match[1]}`;
-            const cleaned = (p.assigned_staff_ids || []).filter((id) => id !== 'u-6' && id !== 'u-7');
-            if (!cleaned.includes(siteUserId)) cleaned.push(siteUserId);
-            p.assigned_staff_ids = cleaned;
-          }
-        });
-        dirty = true;
-      }
-      // Ensure Site Manager account exists and every SITE_STAFF user has a linked employee record
       if (parsed.users && !parsed.users.some((u) => u.role === 'SITE_MANAGER')) {
         const insertIdx = parsed.users.findIndex((u) => u.role === 'SITE_STAFF');
         if (insertIdx >= 0) {
@@ -657,53 +737,16 @@ export function loadDb(): LocalDb {
         }
         dirty = true;
       }
-      if (parsed.users && parsed.employees) {
-        const todayStr = isoOffset(0);
-        parsed.users
-          .filter((u) => u.role === 'SITE_STAFF')
-          .forEach((sa, idx) => {
-            const existingEmp = parsed.employees.find(
-              (e) => e.user_id === sa.id || e.full_name.trim().toLowerCase() === sa.full_name.trim().toLowerCase()
-            );
-            if (existingEmp) {
-              if (!existingEmp.user_id) {
-                existingEmp.user_id = sa.id;
-                dirty = true;
-              }
-            } else {
-              const p = parsed.projects?.find((pr) => pr.id === sa.assigned_project_id) || parsed.projects?.[0];
-              const eid = `emp-staff-${idx + 1}`;
-              parsed.employees.unshift({
-                id: eid,
-                user_id: sa.id,
-                employee_code: `EMP-S${String(idx + 1).padStart(2, '0')}`,
-                full_name: sa.full_name,
-                designation: 'Site Engineer',
-                phone: sa.phone,
-                daily_wage: 950,
-                assigned_project_id: p?.id || null,
-                project_name: p?.name || null,
-                work_order_number: p?.work_order_number || null,
-              });
-              if (p) {
-                parsed.attendance?.push({
-                  id: `att-staff-${sa.id}-${todayStr}`,
-                  employee_id: eid,
-                  project_id: p.id,
-                  attendance_date: todayStr,
-                  status: 'PRESENT',
-                  check_in_time: '08:45 AM',
-                });
-              }
-              dirty = true;
-            }
-          });
-      }
+      parsed.employees?.forEach((emp) => {
+        if (ensureEmployeeUser(parsed, emp)) {
+          dirty = true;
+        }
+      });
       if (dirty) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
       return parsed;
     }
   } catch {
-    // ignore corrupt storage and re-seed
+    // ignore corrupt storage and initialize sample store
   }
   const initial = createInitialDb();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(initial));

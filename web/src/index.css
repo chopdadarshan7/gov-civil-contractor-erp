@@ -78,6 +78,15 @@
   .animate-hero-progress {
     animation: heroProgress 5s linear forwards;
   }
+  /* Lift micro-text sizes globally for comfortable readability across all views */
+  .text-\[10px\] {
+    font-size: 0.8125rem;
+    line-height: 1.15rem;
+  }
+  .text-\[11px\] {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
 }
 
 @layer components {

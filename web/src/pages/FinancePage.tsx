@@ -322,22 +322,22 @@ export function FinancePage() {
             {overviewView === 'cards' && (
               <>
                 {/* Row 1: 5 Rich Colored KPI Cards with Staggered Entrance & Hover Lift */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
                   {/* 1. EMD Paid (Deep Forest Green) */}
                   <div
                     style={{ animationDelay: '0ms' }}
                     className="animate-rise-in group rounded-3xl p-4 bg-gradient-to-br from-[#1a4d3e] to-[#0f3329] text-white border border-[#1a4d3e] shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between gap-2.5"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] font-bold text-[#bbf7d0]">EMD Paid</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white/15 text-white text-[10px] font-bold">
+                      <span className="text-xs sm:text-sm font-bold text-[#bbf7d0]">EMD Paid</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white/15 text-white text-xs font-bold">
                         {emdMetrics.paidCount} Active
                       </span>
                     </div>
-                    <div className="text-xl font-extrabold tracking-tight text-white">
+                    <div className="text-2xl font-extrabold tracking-tight text-white">
                       {formatINR(emdMetrics.paidAmt)}
                     </div>
-                    <div className="text-[11px] font-medium text-white/75 pt-1.5 border-t border-white/15">
+                    <div className="text-xs font-medium text-white/75 pt-1.5 border-t border-white/15">
                       Refunded: <span className="font-bold text-[#bbf7d0]">{emdMetrics.refundedCount}</span> ({formatINR(emdMetrics.refundedAmt)})
                     </div>
                   </div>
@@ -348,15 +348,15 @@ export function FinancePage() {
                     className="animate-rise-in group rounded-3xl p-4 bg-gradient-to-br from-[#141a16] to-[#262f29] text-white border border-[#141a16] shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between gap-2.5"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] font-bold text-white/85">SD / PBG (5%)</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#bbf7d0]/20 text-[#bbf7d0] text-[10px] font-bold">
+                      <span className="text-xs sm:text-sm font-bold text-white/85">SD / PBG (5%)</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#bbf7d0]/20 text-[#bbf7d0] text-xs font-bold">
                         Active
                       </span>
                     </div>
-                    <div className="text-xl font-extrabold tracking-tight text-white">
+                    <div className="text-2xl font-extrabold tracking-tight text-white">
                       {formatINR(emdMetrics.totalPbg)}
                     </div>
-                    <div className="text-[11px] font-medium text-white/70 pt-1.5 border-t border-white/10">
+                    <div className="text-xs font-medium text-white/70 pt-1.5 border-t border-white/10">
                       Released SD: <span className="font-bold text-white">{formatINR(emdMetrics.completedSd)}</span>
                     </div>
                   </div>
@@ -367,15 +367,15 @@ export function FinancePage() {
                     className="animate-rise-in group rounded-3xl p-4 bg-gradient-to-br from-[#ea580c] to-[#d97706] text-white border border-[#ea580c] shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between gap-2.5"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] font-bold text-[#ffedd5]">EMD Refund Req</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold">
+                      <span className="text-xs sm:text-sm font-bold text-[#ffedd5]">EMD Refund Req</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-xs font-bold">
                         {emdMetrics.processCount} Cases
                       </span>
                     </div>
-                    <div className="text-xl font-extrabold tracking-tight text-white">
+                    <div className="text-2xl font-extrabold tracking-tight text-white">
                       {formatINR(emdMetrics.processAmt)}
                     </div>
-                    <div className="text-[11px] font-medium text-[#ffedd5] pt-1.5 border-t border-white/20">
+                    <div className="text-xs font-medium text-[#ffedd5] pt-1.5 border-t border-white/20">
                       Pending Deposit: <span className="font-bold text-white">{emdMetrics.pendingCount}</span>
                     </div>
                   </div>
@@ -386,15 +386,15 @@ export function FinancePage() {
                     className="animate-rise-in group rounded-3xl p-4 bg-gradient-to-br from-[#dc2626] to-[#991b1b] text-white border border-[#dc2626] shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between gap-2.5"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] font-bold text-[#fee2e2]">Forfeited</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold">
+                      <span className="text-xs sm:text-sm font-bold text-[#fee2e2]">Forfeited</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-xs font-bold">
                         {emdMetrics.forfeitedCount} EMD
                       </span>
                     </div>
-                    <div className="text-xl font-extrabold tracking-tight text-white">
+                    <div className="text-2xl font-extrabold tracking-tight text-white">
                       {formatINR(emdMetrics.forfeitedAmt)}
                     </div>
-                    <div className="text-[11px] font-medium text-[#fee2e2] pt-1.5 border-t border-white/20">
+                    <div className="text-xs font-medium text-[#fee2e2] pt-1.5 border-t border-white/20">
                       Forfeited SD: <span className="font-bold text-white">0 (₹0)</span>
                     </div>
                   </div>
@@ -405,22 +405,22 @@ export function FinancePage() {
                     className="animate-rise-in group rounded-3xl p-4 bg-white border-2 border-[#1a4d3e] shadow-md hover:-translate-y-1 hover:shadow-xl transition-all duration-300 flex flex-col justify-between gap-2.5"
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[11px] font-bold text-[#1a4d3e]">Bills Received</span>
-                      <span className="px-2 py-0.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-[10px] font-bold">
+                      <span className="text-xs sm:text-sm font-bold text-[#1a4d3e]">Bills Received</span>
+                      <span className="px-2 py-0.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-xs font-bold">
                         Paid
                       </span>
                     </div>
-                    <div className="text-xl font-extrabold tracking-tight text-[#141a16]">
+                    <div className="text-2xl font-extrabold tracking-tight text-[#141a16]">
                       {formatINR(t.total_received)}
                     </div>
-                    <div className="text-[11px] font-medium text-[#71716d] pt-1.5 border-t border-[#e8f5ee]">
+                    <div className="text-xs font-medium text-[#71716d] pt-1.5 border-t border-[#e8f5ee]">
                       Due: <span className="font-bold text-[#d97706]">{formatINR(t.total_outstanding)}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Row 2: 4 Interactive Instrument Cards with Rotating Hover Icons */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                   {[
                     {
                       title: 'Bank Guarantee',
@@ -467,12 +467,12 @@ export function FinancePage() {
                           </span>
                         </div>
                         <div>
-                          <div className="text-xs font-bold text-[#52524e]">{card.title}</div>
-                          <div className="text-lg font-extrabold text-[#141a16] tracking-tight mt-0.5">
+                          <div className="text-sm font-bold text-[#52524e]">{card.title}</div>
+                          <div className="text-2xl font-extrabold text-[#141a16] tracking-tight mt-0.5">
                             {card.metric}
                           </div>
                         </div>
-                        <div className="text-[11px] font-semibold text-[#52524e] pt-2 border-t border-black/5">
+                        <div className="text-xs font-semibold text-[#52524e] pt-2 border-t border-black/5">
                           {card.sub}
                         </div>
                       </div>
@@ -525,7 +525,7 @@ export function FinancePage() {
                         <div className="flex-1 h-2 rounded-full bg-[#eae9e4] overflow-hidden">
                           <div className={`h-full rounded-full transition-all duration-700 ${row.bar}`} style={{ width: `${row.pct}%` }} />
                         </div>
-                        <span className="text-xs font-extrabold text-[#141a16] w-24 text-right">{row.val}</span>
+                        <span className="text-xs font-extrabold text-[#141a16] w-28 text-right">{row.val}</span>
                       </div>
                     </div>
                   ))}
@@ -862,7 +862,7 @@ export function FinancePage() {
           </div>
 
           <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
                 <th className="px-4 py-3.5 font-semibold">Bill No</th>
@@ -945,7 +945,7 @@ export function FinancePage() {
           </div>
 
           <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-sm">
               <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
                 <tr>
                   <th className="px-4 py-3.5 font-semibold">Date</th>

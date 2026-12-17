@@ -1,10 +1,27 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { CheckCheck, CheckCircle2, Clock, Plus, Search, Send } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import {
+  ArrowUpRight,
+  CalendarDays,
+  CheckCheck,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Eye,
+  Plus,
+  Search,
+  Send,
+} from 'lucide-react';
 import { api, formatDate } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
 import { Modal } from '../components/Modal';
 import { useAuth } from '../context/AuthContext';
+import {
+  ATTENDANCE_STATUS_META,
+  AttendanceCalendarBox,
+  AttendanceStatus,
+} from '../components/AttendanceCalendarBox';
 
 interface Employee {
   id: string;
@@ -20,6 +37,7 @@ interface AttendanceRecord {
   id: string;
   employee_id: string;
   project_id: string;
+  attendance_date: string;
   status: string;
   check_in_time: string | null;
 }
@@ -37,8 +55,6 @@ interface AttendanceSubmission {
   leave_count: number;
 }
 
-type AttendanceStatus = 'PRESENT' | 'HALF_DAY' | 'ABSENT' | 'LEAVE';
-
 interface MonthlySummary {
   employee_id: string;
   employee_code: string;
@@ -55,7 +71,17 @@ interface ProjectOption {
   id: string;
   work_order_number: string;
   name: string;
+  category?: string;
+  site_location?: string;
 }
+
+const SITE_DIVISIONS = [
+  { id: '', label: 'All Divisions' },
+  { id: 'ROAD', label: 'Roads' },
+  { id: 'DRAINAGE', label: 'Drainage' },
+  { id: 'BUILDING', label: 'Buildings' },
+  { id: 'INFRASTRUCTURE', label: 'Infrastructure' },
+] as const;
 
 const DESIGNATIONS = [
   'Site Engineer',
@@ -68,6 +94,14 @@ const DESIGNATIONS = [
   'Equipment Operator',
 ];
 
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function shiftMonth(monthStr: string, delta: number): string {
+  const [y, m] = monthStr.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export function AttendancePage() {
   const { user } = useAuth();
   const [searchParams] = useSearchParams();
@@ -75,10 +109,13 @@ export function AttendancePage() {
   const isSiteStaff = user?.role === 'SITE_STAFF';
   const canAddEmployee = user && ['SUPER_ADMIN', 'PROJECT_MANAGER', 'SITE_MANAGER', 'ACCOUNTANT'].includes(user.role);
 
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const [date, setDate] = useState(todayIso);
+  const [staffMonth, setStaffMonth] = useState(todayIso.slice(0, 7));
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
+  const [staffMonthRecords, setStaffMonthRecords] = useState<AttendanceRecord[]>([]);
   const [submission, setSubmission] = useState<AttendanceSubmission | null>(null);
   const [draftMap, setDraftMap] = useState<Record<string, AttendanceStatus>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -91,6 +128,7 @@ export function AttendancePage() {
     const qParam = searchParams.get('q');
     if (qParam !== null) setSearch(qParam);
   }, [searchParams]);
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [siteFilter, setSiteFilter] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [error, setError] = useState('');
@@ -105,15 +143,18 @@ export function AttendancePage() {
   });
 
   async function load() {
-    const [emps, recs, sub, sum, projs] = await Promise.all([
+    const activeMonth = isSiteStaff ? staffMonth : date.slice(0, 7);
+    const [emps, recs, monthRecs, sub, sum, projs] = await Promise.all([
       api<Employee[]>('/attendance/employees'),
       api<AttendanceRecord[]>(`/attendance?date=${date}`),
+      isSiteStaff ? api<AttendanceRecord[]>(`/attendance?month=${staffMonth}`) : Promise.resolve([]),
       api<AttendanceSubmission | null>(`/attendance/submission?date=${date}`),
-      api<MonthlySummary[]>(`/attendance/monthly-summary?month=${date.slice(0, 7)}`),
+      api<MonthlySummary[]>(`/attendance/monthly-summary?month=${activeMonth}`),
       api<ProjectOption[]>('/projects'),
     ]);
     setEmployees(emps);
     setRecords(recs);
+    setStaffMonthRecords(monthRecs);
     setSubmission(sub);
     setSummary(sum);
     setProjects(projs);
@@ -127,7 +168,7 @@ export function AttendancePage() {
   useEffect(() => {
     setSubmitNotice('');
     load().catch((e) => setError((e as Error).message));
-  }, [date]);
+  }, [date, staffMonth, isSiteStaff]);
 
   function openAddModal() {
     const nextCode = `EMP-${String(employees.length + 1).padStart(3, '0')}`;
@@ -220,8 +261,19 @@ export function AttendancePage() {
     const draft = draftMap[e.id];
     return Boolean(draft && draft !== saved);
   });
+  const projectById = useMemo(() => {
+    const m = new Map<string, ProjectOption>();
+    projects.forEach((p) => m.set(p.id, p));
+    return m;
+  }, [projects]);
+  const filteredProjects = categoryFilter ? projects.filter((p) => p.category === categoryFilter) : projects;
+
   const q = search.trim().toLowerCase();
   const filteredEmployees = employees.filter((e) => {
+    if (categoryFilter) {
+      const proj = e.assigned_project_id ? projectById.get(e.assigned_project_id) : undefined;
+      if (!proj || proj.category !== categoryFilter) return false;
+    }
     if (siteFilter && e.assigned_project_id !== siteFilter) return false;
     if (!q) return true;
     return [e.full_name, e.employee_code, e.designation, e.work_order_number || '', e.project_name || '']
@@ -229,7 +281,9 @@ export function AttendancePage() {
       .toLowerCase()
       .includes(q);
   });
+  const filteredEmpIds = new Set(filteredEmployees.map((e) => e.id));
   const filteredSummary = summary.filter((s) => {
+    if ((categoryFilter || siteFilter) && !filteredEmpIds.has(s.employee_id)) return false;
     if (!q) return true;
     return [s.full_name, s.employee_code, s.designation, s.project_name || '']
       .join(' ')
@@ -237,45 +291,129 @@ export function AttendancePage() {
       .includes(q);
   });
 
+  const [staffYear, staffMonthNum] = staffMonth.split('-').map(Number);
+  const staffDaysInMonth = useMemo(() => new Date(staffYear, staffMonthNum, 0).getDate(), [staffYear, staffMonthNum]);
+  const staffFirstWeekday = useMemo(() => new Date(staffYear, staffMonthNum - 1, 1).getDay(), [staffYear, staffMonthNum]);
+  const staffMonthTitle = useMemo(
+    () => new Date(staffYear, staffMonthNum - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }),
+    [staffYear, staffMonthNum]
+  );
+  const staffDays = useMemo(
+    () =>
+      Array.from({ length: staffDaysInMonth }, (_, i) => {
+        const day = i + 1;
+        const iso = `${staffMonth}-${String(day).padStart(2, '0')}`;
+        const weekdayIdx = new Date(staffYear, staffMonthNum - 1, day).getDay();
+        return {
+          day,
+          iso,
+          weekdayShort: WEEKDAYS[weekdayIdx].slice(0, 1),
+          weekdayFull: WEEKDAYS[weekdayIdx],
+          isToday: iso === todayIso,
+        };
+      }),
+    [staffDaysInMonth, staffMonth, staffYear, staffMonthNum, todayIso]
+  );
+  const staffRecordMap = useMemo(() => {
+    const m = new Map<string, AttendanceStatus>();
+    staffMonthRecords.forEach((r) => m.set(`${r.employee_id}_${r.attendance_date}`, r.status as AttendanceStatus));
+    return m;
+  }, [staffMonthRecords]);
+  const staffRecordByDate = useMemo(() => {
+    const m = new Map<string, AttendanceRecord>();
+    staffMonthRecords.forEach((r) => m.set(r.attendance_date, r));
+    return m;
+  }, [staffMonthRecords]);
+  const staffEmployee = employees[0] || null;
+  const staffHistoryRows = useMemo(
+    () =>
+      staffDays
+        .filter((d) => d.iso <= todayIso || staffRecordByDate.has(d.iso))
+        .slice()
+        .reverse(),
+    [staffDays, todayIso, staffRecordByDate]
+  );
+
   return (
     <div className="lg:h-full flex flex-col gap-3">
       {error && <div className="shrink-0 p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
 
       {/* Search, Site Filter, Date & Actions Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto sm:min-w-[260px]">
-          {!isSiteStaff && (
+        <div className="flex flex-wrap items-center gap-2 basis-full sm:basis-auto sm:flex-1 min-w-0 sm:min-w-[260px]">
+          {isSiteStaff ? (
             <>
-              <div className="relative flex-1 min-w-[180px] w-full sm:w-auto">
-                <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-2.5" />
+              <button
+                type="button"
+                onClick={() => setStaffMonth((m) => shiftMonth(m, -1))}
+                aria-label="Previous month"
+                className="w-8 h-8 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-[#141a16] flex items-center justify-center transition"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <input
+                type="month"
+                value={staffMonth}
+                onChange={(e) => e.target.value && setStaffMonth(e.target.value)}
+                className="px-3 py-1.5 text-xs font-bold rounded-full bg-[#f4f3ef] text-[#141a16]"
+              />
+              <button
+                type="button"
+                onClick={() => setStaffMonth((m) => shiftMonth(m, 1))}
+                aria-label="Next month"
+                className="w-8 h-8 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-[#141a16] flex items-center justify-center transition"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-[11px] font-bold">
+                <CalendarDays className="w-3.5 h-3.5" />
+                {staffDaysInMonth} Days
+              </span>
+              <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f4f3ef] text-[#52524e] text-[11px] font-bold">
+                <Eye className="w-3.5 h-3.5" />
+                View Only
+              </span>
+            </>
+          ) : (
+            <>
+              <div className="relative flex-1 min-w-[220px] w-full sm:w-auto">
+                <Search className="w-4 h-4 text-[#71716d] absolute left-3.5 top-3" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search person, code, designation, or project..."
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
                 />
               </div>
               <select
                 value={siteFilter}
                 onChange={(e) => setSiteFilter(e.target.value)}
-                className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16] max-w-full"
+                className="px-4 py-2.5 text-sm font-semibold rounded-full bg-[#f4f3ef] text-[#141a16] max-w-full sm:max-w-[320px]"
               >
-                <option value="">All Sites ({employees.length})</option>
-                {projects.map((p) => (
+                <option value="">All Sites ({filteredEmployees.length})</option>
+                {filteredProjects.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.work_order_number} · {p.name.slice(0, 24)}
+                    {p.work_order_number} · {p.site_location || ''} [{p.category || 'SITE'}] — {p.name}
                   </option>
                 ))}
               </select>
+              {siteFilter && (
+                <Link
+                  to={`/projects/${siteFilter}`}
+                  className="inline-flex items-center gap-1 px-3.5 py-2.5 rounded-full bg-[#1a4d3e] hover:bg-[#141a16] text-white text-xs font-bold transition shrink-0"
+                >
+                  Open Site <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
+              />
             </>
           )}
-          <input
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="px-3 py-2 text-xs font-semibold rounded-full bg-[#f4f3ef] text-[#141a16]"
-          />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -328,6 +466,35 @@ export function AttendancePage() {
             </button>
           )}
         </div>
+
+        {!isSiteStaff && projects.length > 0 && (
+          <div className="w-full flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#f0efe9]">
+            <span className="text-xs font-semibold text-[#71716d] mr-1">Site Division:</span>
+            {SITE_DIVISIONS.map((div) => {
+              const count = div.id ? projects.filter((p) => p.category === div.id).length : projects.length;
+              const active = categoryFilter === div.id;
+              return (
+                <button
+                  key={div.id || 'all'}
+                  type="button"
+                  onClick={() => {
+                    setCategoryFilter(div.id);
+                    if (siteFilter && div.id && projectById.get(siteFilter)?.category !== div.id) {
+                      setSiteFilter('');
+                    }
+                  }}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
+                    active
+                      ? 'bg-[#141a16] text-white'
+                      : 'bg-[#f4f3ef] text-[#52524e] hover:text-[#141a16]'
+                  }`}
+                >
+                  {div.label} ({count})
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {submitNotice && (
@@ -352,13 +519,13 @@ export function AttendancePage() {
                   My Attendance
                 </span>
                 <span className="font-semibold text-[#141a16]">
-                  Showing only your attendance record for {formatDate(date)}.
+                  {staffEmployee ? `${staffEmployee.full_name} (${staffEmployee.employee_code})` : user?.fullName} · Today &amp; previous days (View Only)
                 </span>
               </div>
-              {filteredEmployees[0] && recordByEmp.get(filteredEmployees[0].id)?.status ? (
-                <StatusBadge value={recordByEmp.get(filteredEmployees[0].id)!.status} />
+              {staffEmployee && staffRecordByDate.get(todayIso)?.status ? (
+                <StatusBadge value={staffRecordByDate.get(todayIso)!.status} />
               ) : (
-                <span className="text-[11px] font-semibold text-[#71716d]">Not marked yet by Site Manager</span>
+                <span className="text-[11px] font-semibold text-[#71716d]">Not marked today by Site Manager</span>
               )}
             </div>
           ) : submission ? (
@@ -395,6 +562,96 @@ export function AttendancePage() {
       )}
 
       {view === 'daily' ? (
+        isSiteStaff ? (
+          <div className="flex-1 min-h-0 lg:overflow-y-auto grid grid-cols-1 xl:grid-cols-12 gap-4 items-start pb-2">
+            {/* Row-Wise Date History (Today + Previous Days) */}
+            <div className="xl:col-span-7 scandi-card overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#f0efe9] flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold text-[#141a16]">
+                    {staffMonthTitle} · Date-Wise Attendance
+                  </h2>
+                  <p className="text-[11px] text-[#71716d]">
+                    Today and all previous days marked by Site Manager (Read-Only).
+                  </p>
+                </div>
+                {staffEmployee?.work_order_number && (
+                  <span className="px-2.5 py-1 rounded-full bg-[#f4f3ef] text-[11px] font-bold text-[#141a16]">
+                    {staffEmployee.work_order_number}
+                  </span>
+                )}
+              </div>
+
+              <div className="divide-y divide-[#f4f3ef] max-h-[540px] overflow-y-auto">
+                {staffHistoryRows.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-[#71716d]">
+                    No attendance rows for {staffMonthTitle}.
+                  </div>
+                ) : (
+                  staffHistoryRows.map((d) => {
+                    const rec = staffRecordByDate.get(d.iso);
+                    const st = rec?.status as AttendanceStatus | undefined;
+                    const meta = st ? ATTENDANCE_STATUS_META[st] : null;
+                    return (
+                      <div
+                        key={d.iso}
+                        className={`px-4 py-3 flex items-center justify-between gap-3 text-xs ${
+                          d.isToday ? 'bg-[#e8f5ee]/55' : 'hover:bg-[#faf9f6]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-8 h-8 rounded-xl border text-xs font-extrabold flex items-center justify-center shrink-0 ${
+                              meta ? meta.cellCls : 'bg-[#f4f3ef] text-[#9c9b96] border-[#e7e6e1]'
+                            }`}
+                          >
+                            {meta ? meta.symbol : '·'}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 font-bold text-[#141a16]">
+                              <span>{formatDate(d.iso)}</span>
+                              <span className="text-[11px] font-medium text-[#71716d]">{d.weekdayFull}</span>
+                              {d.isToday && (
+                                <span className="px-2 py-0.5 rounded-full bg-[#141a16] text-white text-[10px] font-bold">
+                                  Today
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-[#71716d] truncate">
+                              {staffEmployee?.work_order_number || '—'} · Check-in: {rec?.check_in_time || '—'}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          {st ? (
+                            <StatusBadge value={st} />
+                          ) : (
+                            <span className="text-[11px] font-semibold text-[#9c9b96]">Not marked</span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Right: View-Only Monthly Calendar Box */}
+            <div className="xl:col-span-5">
+              <AttendanceCalendarBox
+                monthTitle={staffMonthTitle}
+                daysInMonth={staffDaysInMonth}
+                firstWeekday={staffFirstWeekday}
+                days={staffDays}
+                todayIso={todayIso}
+                employeeId={staffEmployee?.id}
+                recordMap={staffRecordMap}
+                title="My Attendance Calendar"
+                subtitleNote="View only — shows today's and previous attendance marked by Site Manager."
+              />
+            </div>
+          </div>
+        ) : (
         <>
           {/* Mobile Daily Attendance Cards */}
           <div className="md:hidden space-y-2.5 pb-2">
@@ -412,7 +669,17 @@ export function AttendancePage() {
                         {e.employee_code} · {e.designation}
                       </div>
                       <div className="text-[11px] text-[#52524e] mt-0.5">
-                        {e.work_order_number || '—'} {e.project_name ? `· ${e.project_name}` : ''}
+                        {e.assigned_project_id && e.work_order_number ? (
+                          <Link
+                            to={`/projects/${e.assigned_project_id}`}
+                            className="font-semibold text-[#1a4d3e] hover:underline"
+                          >
+                            {e.work_order_number}
+                          </Link>
+                        ) : (
+                          e.work_order_number || '—'
+                        )}{' '}
+                        {e.project_name ? `· ${e.project_name}` : ''}
                       </div>
                     </div>
                     <div className="shrink-0 flex flex-col items-end gap-1">
@@ -452,7 +719,7 @@ export function AttendancePage() {
           </div>
 
           <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full text-left text-sm">
             <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
                 <th className="px-4 py-3.5 font-semibold">Employee</th>
@@ -470,13 +737,23 @@ export function AttendancePage() {
                 const isUnsavedDraft = canMarkAttendance && Boolean(draftStatus && draftStatus !== rec?.status);
                 return (
                   <tr key={e.id} className="hover:bg-[#faf9f6]">
-                    <td className="px-4 py-3">
-                      <div className="font-bold text-[#141a16]">{e.full_name}</div>
-                      <div className="text-[11px] text-[#71716d]">{e.employee_code}</div>
+                    <td className="px-4 py-3.5">
+                      <div className="text-base font-bold text-[#141a16]">{e.full_name}</div>
+                      <div className="text-xs text-[#71716d]">{e.employee_code}</div>
                     </td>
                     <td className="px-4 py-3 text-[#52524e]">{e.designation}</td>
                     <td className="px-4 py-3">
-                      <span className="font-semibold text-[#141a16]">{e.work_order_number || '—'}</span>
+                      {e.assigned_project_id && e.work_order_number ? (
+                        <Link
+                          to={`/projects/${e.assigned_project_id}`}
+                          className="font-semibold text-[#1a4d3e] hover:underline inline-flex items-center gap-0.5"
+                        >
+                          {e.work_order_number}
+                          <ArrowUpRight className="w-3 h-3" />
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-[#141a16]">{e.work_order_number || '—'}</span>
+                      )}
                       <div className="text-[11px] text-[#71716d] max-w-[200px] truncate">{e.project_name || ''}</div>
                     </td>
                     <td className="px-4 py-3">
@@ -520,33 +797,34 @@ export function AttendancePage() {
           </table>
           </div>
         </>
+        )
       ) : (
         <>
           <div className="md:hidden space-y-2.5 pb-2">
             {filteredSummary.map((s) => (
-              <div key={s.employee_id} className="scandi-card p-4 space-y-2 text-xs">
+              <div key={s.employee_id} className="scandi-card p-4 space-y-2.5 text-sm">
                 <div>
-                  <div className="font-bold text-[#141a16]">
+                  <div className="text-base font-extrabold text-[#141a16]">
                     {s.full_name} ({s.employee_code})
                   </div>
-                  <div className="text-[11px] text-[#71716d]">{s.designation}</div>
+                  <div className="text-sm text-[#71716d]">{s.designation}</div>
                 </div>
-                <div className="grid grid-cols-4 gap-1.5 text-center text-[11px]">
-                  <div className="p-2 rounded-xl bg-[#e8f5ee] text-[#1a4d3e] font-bold">
-                    <div>{s.present_days}</div>
-                    <div className="text-[10px] font-medium">Present</div>
+                <div className="grid grid-cols-4 gap-2 text-center">
+                  <div className="p-2.5 rounded-xl bg-[#e8f5ee] text-[#1a4d3e] font-bold">
+                    <div className="text-lg font-extrabold">{s.present_days}</div>
+                    <div className="text-xs font-semibold">Present</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-[#fef3c7] text-[#92400e] font-bold">
-                    <div>{s.half_days}</div>
-                    <div className="text-[10px] font-medium">Half</div>
+                  <div className="p-2.5 rounded-xl bg-[#fef3c7] text-[#92400e] font-bold">
+                    <div className="text-lg font-extrabold">{s.half_days}</div>
+                    <div className="text-xs font-semibold">Half</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-[#fee2e2] text-[#991b1b] font-bold">
-                    <div>{s.absent_days}</div>
-                    <div className="text-[10px] font-medium">Absent</div>
+                  <div className="p-2.5 rounded-xl bg-[#fee2e2] text-[#991b1b] font-bold">
+                    <div className="text-lg font-extrabold">{s.absent_days}</div>
+                    <div className="text-xs font-semibold">Absent</div>
                   </div>
-                  <div className="p-2 rounded-xl bg-[#f4f3ef] text-[#52524e] font-bold">
-                    <div>{s.leave_days}</div>
-                    <div className="text-[10px] font-medium">Leave</div>
+                  <div className="p-2.5 rounded-xl bg-[#f4f3ef] text-[#52524e] font-bold">
+                    <div className="text-lg font-extrabold">{s.leave_days}</div>
+                    <div className="text-xs font-semibold">Leave</div>
                   </div>
                 </div>
               </div>
@@ -554,26 +832,42 @@ export function AttendancePage() {
           </div>
 
           <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
+          <table className="w-full text-left text-base">
+            <thead className="sticky top-0 z-10 bg-[#141a16] text-white text-sm sm:text-base">
               <tr>
-                <th className="px-4 py-3.5 font-semibold">Employee</th>
-                <th className="px-4 py-3.5 font-semibold">Designation</th>
-                <th className="px-4 py-3.5 font-semibold">Present</th>
-                <th className="px-4 py-3.5 font-semibold">Half Day</th>
-                <th className="px-4 py-3.5 font-semibold">Absent</th>
-                <th className="px-4 py-3.5 font-semibold">Leave</th>
+                <th className="px-5 py-4 font-bold">Employee</th>
+                <th className="px-5 py-4 font-bold">Designation</th>
+                <th className="px-5 py-4 font-bold">Present</th>
+                <th className="px-5 py-4 font-bold">Half Day</th>
+                <th className="px-5 py-4 font-bold">Absent</th>
+                <th className="px-5 py-4 font-bold">Leave</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f4f3ef]">
               {filteredSummary.map((s) => (
-                <tr key={s.employee_id}>
-                  <td className="px-4 py-3 font-bold text-[#141a16]">{s.full_name} ({s.employee_code})</td>
-                  <td className="px-4 py-3">{s.designation}</td>
-                  <td className="px-4 py-3 font-bold text-[#1a4d3e]">{s.present_days}</td>
-                  <td className="px-4 py-3 text-[#92400e]">{s.half_days}</td>
-                  <td className="px-4 py-3 text-[#991b1b]">{s.absent_days}</td>
-                  <td className="px-4 py-3 text-[#71716d]">{s.leave_days}</td>
+                <tr key={s.employee_id} className="hover:bg-[#faf9f6]">
+                  <td className="px-5 py-4 text-base sm:text-lg font-extrabold text-[#141a16]">{s.full_name} ({s.employee_code})</td>
+                  <td className="px-5 py-4 text-base font-medium text-[#52524e]">{s.designation}</td>
+                  <td className="px-5 py-4">
+                    <span className="inline-flex min-w-[44px] justify-center px-3.5 py-1 rounded-full bg-[#e8f5ee] text-[#1a4d3e] text-base font-extrabold">
+                      {s.present_days}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4">
+                    <span className="inline-flex min-w-[44px] justify-center px-3.5 py-1 rounded-full bg-[#fef3c7] text-[#92400e] text-base font-extrabold">
+                      {s.half_days}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4">
+                    <span className="inline-flex min-w-[44px] justify-center px-3.5 py-1 rounded-full bg-[#fee2e2] text-[#991b1b] text-base font-extrabold">
+                      {s.absent_days}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4">
+                    <span className="inline-flex min-w-[44px] justify-center px-3.5 py-1 rounded-full bg-[#f4f3ef] text-[#52524e] text-base font-extrabold">
+                      {s.leave_days}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -629,7 +923,7 @@ export function AttendancePage() {
             <div>
               <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Assign to Project / Site</label>
               <select
-                required
+                required={projects.length > 0}
                 value={empForm.assignedProjectId}
                 onChange={(e) => setEmpForm({ ...empForm, assignedProjectId: e.target.value })}
                 className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition truncate"
