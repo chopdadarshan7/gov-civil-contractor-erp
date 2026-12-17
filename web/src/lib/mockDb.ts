@@ -464,7 +464,7 @@ function createInitialDb(): LocalDb {
         bill_type: pc.status === 'COMPLETED' ? 'FINAL_BILL' : 'RA_BILL',
         amount: String(Math.round(pc.amt * 0.2)),
         paid_amount: '0',
-        status: i % 2 === 0 ? 'SUBMITTED' : 'APPROVED',
+        status: i % 2 === 0 ? 'UNPAID' : 'ON_HOLD',
         generated_date: isoOffset(-15),
       }
     );
@@ -721,6 +721,15 @@ export function loadDb(): LocalDb {
       parsed.users?.forEach((u) => {
         if (u.id === 'u-1' && u.full_name === 'Rajesh Deshmukh') {
           u.full_name = 'Mahesh Rajgor';
+          dirty = true;
+        }
+      });
+      parsed.bills?.forEach((b) => {
+        if (b.status === 'GENERATED' || b.status === 'SUBMITTED') {
+          b.status = 'UNPAID';
+          dirty = true;
+        } else if (b.status === 'APPROVED') {
+          b.status = 'ON_HOLD';
           dirty = true;
         }
       });

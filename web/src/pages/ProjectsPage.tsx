@@ -107,7 +107,7 @@ export function ProjectsPage() {
   const totalCount = Math.max(1, projects.length);
 
   return (
-    <div className="lg:h-full flex flex-col gap-3">
+    <div className="flex flex-col gap-3 pb-6">
       {/* Portfolio Status Bar Card (Pinned at Top) */}
       <div className="shrink-0 scandi-card p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -210,7 +210,7 @@ export function ProjectsPage() {
       {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
 
       {/* Scrollable Animated Site Cards / Compact List */}
-      <div className="flex-1 min-h-0 lg:overflow-y-auto pr-0.5 sm:pr-1">
+      <div className="pr-0.5 sm:pr-1">
         {viewMode === 'cards' ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-3 pt-1">
             {filtered.map((p, idx) => {

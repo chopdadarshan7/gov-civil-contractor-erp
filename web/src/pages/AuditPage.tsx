@@ -18,7 +18,7 @@ export function AuditPage() {
   }, []);
 
   return (
-    <div className="lg:h-full flex flex-col gap-3">
+    <div className="flex flex-col gap-3 pb-6">
       <div className="md:hidden space-y-2.5 pb-2">
         {logs.map((l) => (
           <div key={l.id} className="scandi-card p-4 space-y-1.5 text-xs">
@@ -39,7 +39,7 @@ export function AuditPage() {
         ))}
       </div>
 
-      <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
+      <div className="hidden md:block scandi-card max-h-[calc(100dvh-135px)] overflow-auto">
         <table className="w-full text-left text-sm">
           <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
             <tr>

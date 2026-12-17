@@ -283,7 +283,7 @@ export function TendersPage() {
   }
 
   return (
-    <div className="lg:h-full flex flex-col gap-3">
+    <div className="flex flex-col gap-3 pb-6">
       {/* Filters & Actions Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
         <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 flex-1 min-w-0">
@@ -571,7 +571,7 @@ export function TendersPage() {
       </div>
 
       {/* Scrollable Table with Sticky Black Header */}
-      <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
+      <div className="hidden md:block scandi-card max-h-[calc(100dvh-135px)] overflow-auto">
         <table className="w-full text-left text-sm">
           <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
             <tr>

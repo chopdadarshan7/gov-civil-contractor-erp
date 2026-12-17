@@ -81,6 +81,27 @@ interface AuditItem {
   created_at: string;
 }
 
+const BILL_STATUS_BUTTONS = [
+  {
+    value: 'PAID',
+    label: 'Paid',
+    activeCls: 'bg-[#1a4d3e] text-white border-[#1a4d3e]',
+    idleCls: 'bg-[#e8f5ee]/60 text-[#1a4d3e] border-[#bbf7d0] hover:bg-[#1a4d3e] hover:text-white',
+  },
+  {
+    value: 'UNPAID',
+    label: 'Unpaid',
+    activeCls: 'bg-[#dc2626] text-white border-[#dc2626]',
+    idleCls: 'bg-[#fee2e2]/60 text-[#991b1b] border-[#fecaca] hover:bg-[#dc2626] hover:text-white',
+  },
+  {
+    value: 'ON_HOLD',
+    label: 'On Hold',
+    activeCls: 'bg-[#d97706] text-white border-[#d97706]',
+    idleCls: 'bg-[#fef3c7]/70 text-[#92400e] border-[#fde68a] hover:bg-[#d97706] hover:text-white',
+  },
+] as const;
+
 export function FinancePage() {
   const { user } = useAuth();
   const canUpdatePayments = Boolean(user && ['ACCOUNTANT', 'SUPER_ADMIN'].includes(user.role));
@@ -128,7 +149,7 @@ export function FinancePage() {
 
   async function updateBillStatus(bill: Bill, status: string) {
     const paidAmount =
-      status === 'PAID' ? Number(bill.amount) : status === 'UNPAID' ? 0 : Number(bill.paid_amount);
+      status === 'PAID' ? Number(bill.amount) : status === 'UNPAID' || status === 'ON_HOLD' ? 0 : Number(bill.paid_amount);
     await api(`/finance/bills/${bill.id}`, {
       method: 'PATCH',
       body: JSON.stringify({ status, paidAmount }),
@@ -232,7 +253,7 @@ export function FinancePage() {
   const selectedEvents = eventsByDate.get(selectedDay) || [];
 
   return (
-    <div className={tab === 'overview' ? 'space-y-4 pb-4' : 'lg:h-full flex flex-col gap-3'}>
+    <div className={tab === 'overview' ? 'space-y-4 pb-4' : 'flex flex-col gap-3 pb-6'}>
       {/* Top Action Bar */}
       <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -828,24 +849,27 @@ export function FinancePage() {
                     View Bill <ArrowUpRight className="w-3 h-3" />
                   </Link>
                   {canUpdatePayments && (
-                    <select
-                      value={b.status}
-                      onChange={(e) => updateBillStatus(b, e.target.value)}
-                      className="px-3 py-1.5 text-xs border border-[#e7e6e1] rounded-full bg-white"
-                    >
-                      <option value="GENERATED">GENERATED</option>
-                      <option value="SUBMITTED">SUBMITTED</option>
-                      <option value="APPROVED">APPROVED</option>
-                      <option value="PAID">PAID</option>
-                      <option value="UNPAID">UNPAID</option>
-                    </select>
+                    <div className="flex items-center gap-1.5">
+                      {BILL_STATUS_BUTTONS.map((btn) => (
+                        <button
+                          key={btn.value}
+                          type="button"
+                          onClick={() => updateBillStatus(b, btn.value)}
+                          className={`px-3 py-1 rounded-full border text-[11px] font-bold transition whitespace-nowrap ${
+                            b.status === btn.value ? btn.activeCls : btn.idleCls
+                          }`}
+                        >
+                          {btn.label}
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
+          <div className="hidden md:block scandi-card max-h-[calc(100dvh-135px)] overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
@@ -888,19 +912,19 @@ export function FinancePage() {
                       >
                         View Bill <ArrowUpRight className="w-3 h-3" />
                       </Link>
-                      {canUpdatePayments && (
-                        <select
-                          value={b.status}
-                          onChange={(e) => updateBillStatus(b, e.target.value)}
-                          className="px-2.5 py-1 text-xs border border-[#e7e6e1] rounded-full bg-white"
-                        >
-                          <option value="GENERATED">GENERATED</option>
-                          <option value="SUBMITTED">SUBMITTED</option>
-                          <option value="APPROVED">APPROVED</option>
-                          <option value="PAID">PAID</option>
-                          <option value="UNPAID">UNPAID</option>
-                        </select>
-                      )}
+                      {canUpdatePayments &&
+                        BILL_STATUS_BUTTONS.map((btn) => (
+                          <button
+                            key={btn.value}
+                            type="button"
+                            onClick={() => updateBillStatus(b, btn.value)}
+                            className={`px-2.5 py-1 rounded-full border text-[11px] font-bold transition whitespace-nowrap ${
+                              b.status === btn.value ? btn.activeCls : btn.idleCls
+                            }`}
+                          >
+                            {btn.label}
+                          </button>
+                        ))}
                     </div>
                   </td>
                 </tr>
@@ -931,7 +955,7 @@ export function FinancePage() {
             ))}
           </div>
 
-          <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
+          <div className="hidden md:block scandi-card max-h-[calc(100dvh-135px)] overflow-auto">
             <table className="w-full text-left text-sm">
               <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
                 <tr>

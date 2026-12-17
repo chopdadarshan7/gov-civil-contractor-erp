@@ -732,7 +732,7 @@ export async function api<T = unknown>(
       bill_type: body.billType,
       amount: String(body.amount),
       paid_amount: '0',
-      status: 'GENERATED',
+      status: 'UNPAID',
       generated_date: new Date().toISOString().slice(0, 10),
     };
     db.bills.unshift(bill);
@@ -748,9 +748,9 @@ export async function api<T = unknown>(
     }
     const b = db.bills.find((x) => x.id === billPatchMatch[1]);
     if (!b) throw new Error('Bill not found');
-    if (body.status === 'UNPAID') {
+    if (body.status === 'UNPAID' || body.status === 'ON_HOLD') {
       b.paid_amount = '0';
-      b.status = 'UNPAID';
+      b.status = body.status;
     } else if (body.paidAmount !== undefined) {
       b.paid_amount = String(Math.max(0, Number(body.paidAmount)));
       if (Number(b.paid_amount) >= Number(b.amount)) {

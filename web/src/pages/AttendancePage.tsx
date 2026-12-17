@@ -335,7 +335,7 @@ export function AttendancePage() {
   );
 
   return (
-    <div className="lg:h-full flex flex-col gap-3">
+    <div className="flex flex-col gap-3 pb-6">
       {error && <div className="shrink-0 p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
 
       {/* Search, Site Filter, Date & Actions Bar */}
@@ -562,7 +562,7 @@ export function AttendancePage() {
 
       {view === 'daily' ? (
         isSiteStaff ? (
-          <div className="flex-1 min-h-0 lg:overflow-y-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start pb-2">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start pb-2">
             {/* Row-Wise Date History (Today + Previous Days) */}
             <div className="scandi-card overflow-hidden min-w-0">
               <div className="px-4 py-3 border-b border-[#f0efe9] flex flex-wrap items-center justify-between gap-2">
@@ -717,7 +717,7 @@ export function AttendancePage() {
             })}
           </div>
 
-          <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
+          <div className="hidden md:block scandi-card max-h-[calc(100dvh-135px)] overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 z-10 bg-[#141a16] text-white">
               <tr>
@@ -830,7 +830,7 @@ export function AttendancePage() {
             ))}
           </div>
 
-          <div className="hidden md:block flex-1 min-h-0 scandi-card overflow-auto">
+          <div className="hidden md:block scandi-card max-h-[calc(100dvh-135px)] overflow-auto">
           <table className="w-full text-left text-base">
             <thead className="sticky top-0 z-10 bg-[#141a16] text-white text-sm sm:text-base">
               <tr>

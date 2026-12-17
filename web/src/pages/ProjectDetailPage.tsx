@@ -198,7 +198,7 @@ export function ProjectDetailPage() {
   const isGreen = project.checklist_health === 'GREEN';
 
   return (
-    <div className="lg:h-full flex flex-col gap-3">
+    <div className="flex flex-col gap-3 pb-6">
       {/* Pinned Top Project Header */}
       <div className="shrink-0 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-3 scandi-card p-3.5">
         <Link to="/projects" className="w-9 h-9 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] flex items-center justify-center shrink-0">
@@ -272,7 +272,7 @@ export function ProjectDetailPage() {
       </div>
 
       {/* Scrollable Tab Content */}
-      <div className="flex-1 min-h-0 lg:overflow-y-auto pr-0.5 sm:pr-1 pb-2">
+      <div className="pr-0.5 sm:pr-1 pb-2">
       {tab === 'checklist' && (
         <div className="scandi-card divide-y divide-[#f4f3ef]">
           {data.checklists.map((item) => (
