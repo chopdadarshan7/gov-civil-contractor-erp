@@ -563,9 +563,9 @@ export function AttendancePage() {
 
       {view === 'daily' ? (
         isSiteStaff ? (
-          <div className="flex-1 min-h-0 lg:overflow-y-auto grid grid-cols-1 xl:grid-cols-12 gap-4 items-start pb-2">
+          <div className="flex-1 min-h-0 lg:overflow-y-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start pb-2">
             {/* Row-Wise Date History (Today + Previous Days) */}
-            <div className="xl:col-span-7 scandi-card overflow-hidden">
+            <div className="scandi-card overflow-hidden min-w-0">
               <div className="px-4 py-3 border-b border-[#f0efe9] flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-[#141a16]">
@@ -637,7 +637,7 @@ export function AttendancePage() {
             </div>
 
             {/* Right: View-Only Monthly Calendar Box */}
-            <div className="xl:col-span-5">
+            <div className="lg:sticky lg:top-0">
               <AttendanceCalendarBox
                 monthTitle={staffMonthTitle}
                 daysInMonth={staffDaysInMonth}

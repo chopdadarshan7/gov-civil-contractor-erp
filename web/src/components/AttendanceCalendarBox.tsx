@@ -84,22 +84,22 @@ export function AttendanceCalendarBox({
   }
 
   return (
-    <div className="scandi-card p-5 space-y-4">
+    <div className="scandi-card p-4 space-y-3 tabular-nums">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-bold text-[#141a16]">{title}</h3>
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-[#141a16] truncate">{title}</h3>
           <p className="text-[11px] text-[#71716d]">
             {monthTitle} ({daysInMonth} days) · View Only
           </p>
         </div>
         {todayStatus ? (
           <span
-            className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${ATTENDANCE_STATUS_META[todayStatus].calCls}`}
+            className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 whitespace-nowrap ${ATTENDANCE_STATUS_META[todayStatus].calCls}`}
           >
             {ATTENDANCE_STATUS_META[todayStatus].symbol} {ATTENDANCE_STATUS_META[todayStatus].label} Today
           </span>
         ) : (
-          <span className="px-2.5 py-1 rounded-full bg-[#f4f3ef] text-[#71716d] text-[10px] font-bold shrink-0">
+          <span className="px-2.5 py-1 rounded-full bg-[#f4f3ef] text-[#71716d] text-[10px] font-bold shrink-0 whitespace-nowrap">
             Not Marked Today
           </span>
         )}
@@ -111,7 +111,7 @@ export function AttendanceCalendarBox({
           <select
             value={employeeId || ''}
             onChange={(e) => onSelectEmployee(e.target.value)}
-            className="w-full px-3 py-2 text-xs font-semibold rounded-2xl bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16]"
+            className="w-full px-3 py-2 text-xs font-semibold rounded-2xl bg-[#f4f3ef] border border-[#e7e6e1] text-[#141a16] truncate"
           >
             {employees.map((emp) => (
               <option key={emp.id} value={emp.id}>
@@ -123,14 +123,14 @@ export function AttendanceCalendarBox({
       )}
 
       <div>
-        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-[#71716d] mb-2">
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-[#71716d] mb-1.5">
           {WEEKDAYS.map((w) => (
             <div key={w}>{w}</div>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1.5 text-center">
+        <div className="grid grid-cols-7 gap-1 text-center">
           {Array.from({ length: firstWeekday }, (_, i) => (
-            <div key={`blank-${i}`} className="h-12" />
+            <div key={`blank-${i}`} className="h-10" />
           ))}
           {days.map((d) => {
             const st = employeeId ? recordMap.get(`${employeeId}_${d.iso}`) : undefined;
@@ -139,13 +139,13 @@ export function AttendanceCalendarBox({
               <div
                 key={d.iso}
                 title={`${d.iso}: ${meta ? meta.label : 'Unmarked'}`}
-                className={`h-12 rounded-xl border text-sm font-bold flex flex-col items-center justify-center select-none ${
+                className={`h-10 rounded-xl border text-xs sm:text-sm font-bold flex flex-col items-center justify-center select-none ${
                   meta ? meta.calCls : 'bg-[#f4f3ef] text-[#52524e] border-[#e7e6e1]'
                 } ${d.isToday ? 'ring-2 ring-[#141a16] ring-offset-1' : ''}`}
               >
                 <span className="leading-none">{d.day}</span>
                 {meta ? (
-                  <span className="text-xs leading-none mt-0.5 font-extrabold">{meta.symbol}</span>
+                  <span className="text-[11px] leading-none mt-0.5 font-extrabold">{meta.symbol}</span>
                 ) : d.isToday ? (
                   <span className="text-[9px] leading-none mt-0.5 uppercase tracking-wider opacity-80">
                     Today

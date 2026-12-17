@@ -8,6 +8,26 @@
     background-color: #f4f3ef;
     color: #141a16;
   }
+
+  /* Match Windows/Linux scrollbars cleanly to macOS thin overlay proportions */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #d6d4cc transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: #d6d4cc;
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #a8a7a0;
+  }
 }
 
 @keyframes fadeIn {

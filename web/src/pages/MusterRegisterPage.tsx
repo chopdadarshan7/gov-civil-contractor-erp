@@ -157,11 +157,11 @@ export function MusterRegisterPage() {
   }
 
   return (
-    <div className="lg:h-full flex flex-col gap-3">
-      {error && <div className="shrink-0 p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
+    <div className="space-y-3 pb-4 tabular-nums">
+      {error && <div className="p-3 bg-red-50 text-red-700 text-xs rounded-2xl">{error}</div>}
 
       {/* Top Month, Filter & View-Only Notice Bar (Pinned) */}
-      <div className="shrink-0 scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="scandi-card p-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -175,7 +175,7 @@ export function MusterRegisterPage() {
             type="month"
             value={month}
             onChange={(e) => e.target.value && setMonth(e.target.value)}
-            className="px-3 py-1.5 text-xs font-bold rounded-full bg-[#f4f3ef] text-[#141a16]"
+            className="w-[168px] shrink-0 px-3 py-1.5 text-xs font-bold rounded-full bg-[#f4f3ef] text-[#141a16]"
           />
           <button
             type="button"
@@ -254,9 +254,9 @@ export function MusterRegisterPage() {
         </div>
       </div>
 
-      {/* Main Layout: Pinned Headers + Scrollable Employee Rows + Fixed Calendar Box */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start xl:items-stretch">
-        <div className="xl:col-span-8 scandi-card overflow-hidden flex flex-col min-h-0 max-h-[68vh] xl:max-h-none xl:h-full">
+      {/* Main Layout: Identical Side-by-Side Register + Complete Calendar Box on Windows & Mac (lg: 1024px+) */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_345px] xl:grid-cols-[minmax(0,1fr)_360px] gap-4 items-start">
+        <div className="scandi-card overflow-hidden flex flex-col min-w-0 max-h-[70vh] lg:max-h-[calc(100dvh-250px)] min-h-[380px]">
           <div className="shrink-0 px-4 py-3 border-b border-[#f0efe9] flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-[#141a16]">
@@ -273,17 +273,17 @@ export function MusterRegisterPage() {
             <table className="w-full text-left text-xs border-collapse">
               <thead className="sticky top-0 z-20 bg-[#141a16] text-white">
                 <tr>
-                  <th className="sticky left-0 top-0 z-30 bg-[#141a16] px-4 py-3.5 text-sm font-bold min-w-[235px] border-r border-white/10">
+                  <th className="sticky left-0 top-0 z-30 bg-[#141a16] px-3 py-3 text-sm font-bold min-w-[175px] max-w-[195px] border-r border-white/10">
                     Employee Name
                   </th>
                   {days.map((d) => (
                     <th
                       key={d.iso}
-                      className={`sticky top-0 z-20 px-1 py-2 text-center font-semibold min-w-[34px] ${d.isToday ? 'bg-[#1a4d3e] text-[#bbf7d0]' : 'bg-[#141a16]'
+                      className={`sticky top-0 z-20 px-0.5 py-2 text-center font-semibold min-w-[26px] ${d.isToday ? 'bg-[#1a4d3e] text-[#bbf7d0]' : 'bg-[#141a16]'
                         }`}
                     >
-                      <div className="text-xs">{d.day}</div>
-                      <div className="text-[10px] font-normal opacity-80">{d.weekdayShort}</div>
+                      <div className="text-[11px] leading-tight">{d.day}</div>
+                      <div className="text-[9px] font-normal opacity-80 leading-tight">{d.weekdayShort}</div>
                     </th>
                   ))}
                 </tr>
@@ -299,14 +299,14 @@ export function MusterRegisterPage() {
                         }`}
                     >
                       <td
-                        className={`sticky left-0 z-10 px-4 py-3 border-r border-[#f0efe9] ${
+                        className={`sticky left-0 z-10 px-3 py-2.5 border-r border-[#f0efe9] max-w-[195px] ${
                           isSelected ? 'bg-[#e8f5ee]' : 'bg-white'
                         }`}
                       >
-                        <div className="text-base font-bold text-[#141a16] whitespace-nowrap leading-snug">
+                        <div className="text-sm font-bold text-[#141a16] truncate leading-snug" title={emp.full_name}>
                           {emp.full_name}
                         </div>
-                        <div className="text-xs text-[#71716d] whitespace-nowrap mt-0.5">
+                        <div className="text-[11px] text-[#71716d] truncate mt-0.5">
                           {emp.employee_code} ·{' '}
                           {emp.assigned_project_id && emp.work_order_number ? (
                             <Link
@@ -327,11 +327,11 @@ export function MusterRegisterPage() {
                         return (
                           <td
                             key={d.iso}
-                            className={`p-1 text-center ${d.isToday ? 'bg-[#e8f5ee]/40' : ''}`}
+                            className={`px-[1px] py-1 text-center ${d.isToday ? 'bg-[#e8f5ee]/40' : ''}`}
                           >
                             <span
                               title={`${emp.full_name} · ${d.iso}: ${meta ? meta.label : 'Unmarked'}`}
-                              className={`w-7 h-7 rounded-lg text-xs font-bold border inline-flex items-center justify-center select-none ${meta ? meta.cellCls : 'bg-[#f4f3ef] text-[#b0afa8] border-transparent'
+                              className={`w-6 h-6 rounded-md text-[11px] font-bold border inline-flex items-center justify-center leading-none select-none ${meta ? meta.cellCls : 'bg-[#f4f3ef] text-[#b0afa8] border-transparent'
                                 }`}
                             >
                               {meta ? meta.symbol : '·'}
@@ -347,7 +347,7 @@ export function MusterRegisterPage() {
           </div>
         </div>
 
-        <div className="xl:col-span-4">
+        <div className="lg:sticky lg:top-0">
           <AttendanceCalendarBox
             monthTitle={monthTitle}
             daysInMonth={daysInMonth}

@@ -834,17 +834,19 @@ export function FinancePage() {
                 </div>
                 {canUpdatePayments && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPaymentBill(b);
-                        setPaymentInput(b.paid_amount === '0' ? b.amount : b.paid_amount);
-                        setPaymentStatus('PAID');
-                      }}
-                      className="flex-1 px-3 py-1.5 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition"
-                    >
-                      Receive Payment
-                    </button>
+                    {b.status === 'PAID' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentBill(b);
+                          setPaymentInput(b.paid_amount === '0' ? b.amount : b.paid_amount);
+                          setPaymentStatus('PAID');
+                        }}
+                        className="flex-1 px-3 py-1.5 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition"
+                      >
+                        Receive Payment
+                      </button>
+                    )}
                     <select
                       value={b.status}
                       onChange={(e) => updateBillStatus(b, e.target.value)}
@@ -892,17 +894,19 @@ export function FinancePage() {
                   {canUpdatePayments && (
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPaymentBill(b);
-                            setPaymentInput(b.paid_amount === '0' ? b.amount : b.paid_amount);
-                            setPaymentStatus('PAID');
-                          }}
-                          className="px-2.5 py-1 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition"
-                        >
-                          Receive Payment
-                        </button>
+                        {b.status === 'PAID' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPaymentBill(b);
+                              setPaymentInput(b.paid_amount === '0' ? b.amount : b.paid_amount);
+                              setPaymentStatus('PAID');
+                            }}
+                            className="px-2.5 py-1 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition"
+                          >
+                            Receive Payment
+                          </button>
+                        )}
                         <select
                           value={b.status}
                           onChange={(e) => updateBillStatus(b, e.target.value)}
