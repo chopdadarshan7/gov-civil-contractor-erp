@@ -336,7 +336,10 @@ export function Layout() {
           .map((e) => ({
             label: `${e.full_name} (${e.employee_code})`,
             sub: `${e.designation} · ${e.work_order_number || 'Unassigned'}`,
-            to: `/attendance?q=${encodeURIComponent(e.full_name)}`,
+            to:
+              user && ['SUPER_ADMIN', 'SITE_MANAGER'].includes(user.role)
+                ? `/muster-register?emp=${encodeURIComponent(e.id)}`
+                : `/attendance?q=${encodeURIComponent(e.full_name)}`,
             kind: 'Employee',
           })),
         ...searchIndex.tenders
@@ -360,7 +363,7 @@ export function Layout() {
           .map((b) => ({
             label: `${b.bill_number} (${b.status})`,
             sub: `Work Order ${b.work_order_number}`,
-            to: '/finance',
+            to: `/finance/bills/${encodeURIComponent(b.id)}`,
             kind: 'Bill',
           })),
       ]
@@ -402,7 +405,7 @@ export function Layout() {
       <div className={`min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex bg-[#f4f3ef] text-[#141a16] relative z-10 ${isRevealing ? 'animate-app-reveal' : ''}`}>
       {/* Slim Floating Icon Rail / Expandable Drawer (Desktop) */}
       <aside
-        className={`hidden lg:flex flex-col sticky top-0 h-screen shrink-0 z-30 transition-all duration-200 ${
+        className={`print:hidden hidden lg:flex flex-col sticky top-0 h-screen shrink-0 z-30 transition-all duration-200 ${
           sidebarExpanded ? 'w-64 p-3 pt-6' : 'w-20 py-5 px-3 items-center justify-between'
         }`}
       >
@@ -594,9 +597,9 @@ export function Layout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden px-3 sm:px-5 lg:pl-1 pb-6 lg:pb-4">
+      <div className="flex-1 flex flex-col min-w-0 lg:h-full lg:overflow-hidden print:h-auto print:overflow-visible print:bg-white px-3 sm:px-5 lg:pl-1 pb-6 lg:pb-4 print:p-0">
         {/* Top Clean Header (Fixed on desktop) */}
-        <header className="shrink-0 z-20 bg-[#f4f3ef] pt-3 sm:pt-4 pb-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 px-0.5 sm:px-1">
+        <header className="print:hidden shrink-0 z-20 bg-[#f4f3ef] pt-3 sm:pt-4 pb-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 px-0.5 sm:px-1">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 order-1">
             <button
               onClick={() => setDrawerOpen(true)}
@@ -754,7 +757,7 @@ export function Layout() {
           </div>
         </header>
 
-        <main key={location.pathname} className="flex-1 min-h-0 lg:overflow-y-auto w-full animate-page-in">
+        <main key={location.pathname} className="flex-1 min-h-0 lg:overflow-y-auto print:overflow-visible w-full animate-page-in">
           <Outlet />
         </main>
       </div>

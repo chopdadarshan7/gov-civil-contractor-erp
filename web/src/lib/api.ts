@@ -748,7 +748,10 @@ export async function api<T = unknown>(
     }
     const b = db.bills.find((x) => x.id === billPatchMatch[1]);
     if (!b) throw new Error('Bill not found');
-    if (body.paidAmount !== undefined) {
+    if (body.status === 'UNPAID') {
+      b.paid_amount = '0';
+      b.status = 'UNPAID';
+    } else if (body.paidAmount !== undefined) {
       b.paid_amount = String(Math.max(0, Number(body.paidAmount)));
       if (Number(b.paid_amount) >= Number(b.amount)) {
         b.status = 'PAID';
@@ -764,11 +767,9 @@ export async function api<T = unknown>(
       const projPaid = db.bills
         .filter((x) => x.project_id === proj.id)
         .reduce((acc, x) => acc + Number(x.paid_amount || 0), 0);
-      if (projPaid > 0) {
-        proj.financial_progress = String(
-          Math.min(100, Math.round((projPaid / Number(proj.contract_amount)) * 100))
-        );
-      }
+      proj.financial_progress = String(
+        Math.min(100, Math.round((projPaid / Number(proj.contract_amount)) * 100))
+      );
     }
 
     saveDb(db);

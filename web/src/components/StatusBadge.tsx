@@ -4,7 +4,7 @@ export function StatusBadge({ value }: { value: string }) {
 
   if (['GREEN', 'WON', 'COMPLETED', 'PAID', 'PRESENT', 'ISSUED', 'QUALIFIED', 'L1_LOWEST', 'REFUNDED'].includes(upper)) {
     cls = 'bg-[#e8f5ee] text-[#1a4d3e] border-[#bbf7d0]';
-  } else if (['RED', 'DELAYED', 'REJECTED', 'ABSENT', 'FORFEITED', 'DISQUALIFIED', 'NOT_L1'].includes(upper)) {
+  } else if (['RED', 'DELAYED', 'REJECTED', 'ABSENT', 'FORFEITED', 'DISQUALIFIED', 'NOT_L1', 'UNPAID'].includes(upper)) {
     cls = 'bg-[#fee2e2] text-[#991b1b] border-[#fecaca]';
   } else if (['PENDING', 'REFUND_REQUESTED', 'HALF_DAY', 'DRAFT', 'ASSIGNED', 'SUBMITTED', 'GENERATED'].includes(upper)) {
     cls = 'bg-[#fef3c7] text-[#92400e] border-[#fde68a]';

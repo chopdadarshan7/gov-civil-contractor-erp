@@ -7,6 +7,7 @@ import { TendersPage } from './pages/TendersPage';
 import { ProjectsPage } from './pages/ProjectsPage';
 import { ProjectDetailPage } from './pages/ProjectDetailPage';
 import { FinancePage } from './pages/FinancePage';
+import { BillDetailPage } from './pages/BillDetailPage';
 import { AttendancePage } from './pages/AttendancePage';
 import { MusterRegisterPage } from './pages/MusterRegisterPage';
 import { AuditPage } from './pages/AuditPage';
@@ -30,6 +31,7 @@ export default function App() {
             <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/projects/:id" element={<ProjectDetailPage />} />
             <Route path="/finance" element={<FinancePage />} />
+            <Route path="/finance/bills/:billId" element={<BillDetailPage />} />
             <Route path="/attendance" element={<AttendancePage />} />
             <Route path="/muster-register" element={<MusterRegisterPage />} />
             <Route path="/audit" element={<AuditPage />} />

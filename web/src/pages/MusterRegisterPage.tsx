@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Eye, Search, ShieldAlert } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -53,6 +53,7 @@ function shiftMonth(monthStr: string, delta: number): string {
 
 export function MusterRegisterPage() {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
   const canViewMuster = Boolean(user && ['SUPER_ADMIN', 'SITE_MANAGER'].includes(user.role));
 
   const todayIso = new Date().toISOString().slice(0, 10);
@@ -60,11 +61,20 @@ export function MusterRegisterPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('q') || '');
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [siteFilter, setSiteFilter] = useState('');
-  const [selectedEmpId, setSelectedEmpId] = useState<string>('');
+  const [selectedEmpId, setSelectedEmpId] = useState<string>(() => searchParams.get('emp') || '');
   const [error, setError] = useState('');
+  const calendarBoxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const empParam = searchParams.get('emp');
+    const qParam = searchParams.get('q');
+    if (empParam) setSelectedEmpId(empParam);
+    if (qParam !== null) setSearch(qParam);
+  }, [searchParams]);
 
   useEffect(() => {
     if (!canViewMuster) return;
@@ -140,9 +150,14 @@ export function MusterRegisterPage() {
 
   const activeEmployee =
     filteredEmployees.find((e) => e.id === selectedEmpId) ||
-    employees.find((e) => e.id === selectedEmpId) ||
     filteredEmployees[0] ||
     null;
+
+  function openEmployeeInCalendar(emp: Employee) {
+    setSelectedEmpId(emp.id);
+    setSearchDropdownOpen(false);
+    calendarBoxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 
   if (!canViewMuster) {
     return (
@@ -201,17 +216,53 @@ export function MusterRegisterPage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onFocus={() => setSearchDropdownOpen(true)}
+              onBlur={() => setTimeout(() => setSearchDropdownOpen(false), 150)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setSearchDropdownOpen(true);
+              }}
               placeholder="Search employee..."
               className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#f4f3ef] rounded-full text-[#141a16] focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]"
             />
+            {searchDropdownOpen && search.trim().length > 0 && (
+              <div className="absolute left-0 right-0 top-12 z-40 bg-white border border-[#e7e6e1] rounded-2xl shadow-xl p-1.5 max-h-64 overflow-y-auto">
+                {filteredEmployees.length === 0 ? (
+                  <div className="px-3 py-2 text-xs text-[#71716d]">No matching employee</div>
+                ) : (
+                  filteredEmployees.map((emp) => (
+                    <button
+                      key={emp.id}
+                      type="button"
+                      onMouseDown={(ev) => {
+                        ev.preventDefault();
+                        openEmployeeInCalendar(emp);
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl text-xs transition flex items-center justify-between gap-2 ${
+                        activeEmployee?.id === emp.id
+                          ? 'bg-[#e8f5ee] text-[#1a4d3e]'
+                          : 'hover:bg-[#f4f3ef] text-[#141a16]'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold truncate">{emp.full_name}</div>
+                        <div className="text-[11px] text-[#71716d] truncate">
+                          {emp.employee_code} · {emp.work_order_number || 'Unassigned'}
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-[10px] font-bold text-[#1a4d3e]">Open Calendar →</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
           </div>
           <select
             value={siteFilter}
             onChange={(e) => setSiteFilter(e.target.value)}
             className="px-4 py-2.5 text-sm font-semibold rounded-full bg-[#f4f3ef] text-[#141a16] max-w-full sm:max-w-[320px]"
           >
-            <option value="">All Sites ({filteredEmployees.length})</option>
+            <option value="">All Sites</option>
             {filteredProjects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.work_order_number} · {p.site_location || ''} [{p.category || 'SITE'}] — {p.name}
@@ -230,7 +281,6 @@ export function MusterRegisterPage() {
         <div className="w-full flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#f0efe9]">
           <span className="text-xs font-semibold text-[#71716d] mr-1">Site Division:</span>
           {SITE_DIVISIONS.map((div) => {
-            const count = div.id ? projects.filter((p) => p.category === div.id).length : projects.length;
             const active = categoryFilter === div.id;
             return (
               <button
@@ -247,7 +297,7 @@ export function MusterRegisterPage() {
                   : 'bg-[#f4f3ef] text-[#52524e] hover:text-[#141a16]'
                   }`}
               >
-                {div.label} ({count})
+                {div.label}
               </button>
             );
           })}
@@ -347,7 +397,7 @@ export function MusterRegisterPage() {
           </div>
         </div>
 
-        <div className="lg:sticky lg:top-0">
+        <div ref={calendarBoxRef} className="lg:sticky lg:top-0">
           <AttendanceCalendarBox
             monthTitle={monthTitle}
             daysInMonth={daysInMonth}
@@ -355,7 +405,7 @@ export function MusterRegisterPage() {
             days={days}
             todayIso={todayIso}
             employeeId={activeEmployee?.id}
-            employees={employees}
+            employees={filteredEmployees}
             onSelectEmployee={setSelectedEmpId}
             recordMap={recordMap}
           />

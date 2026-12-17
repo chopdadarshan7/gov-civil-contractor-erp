@@ -464,16 +464,22 @@ export function ProjectDetailPage() {
             <h3 className="text-sm font-bold text-[#141a16] mb-3">Project Bills (RA &amp; Final)</h3>
             <div className="space-y-2">
               {data.bills.map((b) => (
-                <div key={b.id} className="p-3 rounded-2xl bg-[#f4f3ef] flex items-center justify-between text-xs">
+                <Link
+                  key={b.id}
+                  to={`/finance/bills/${b.id}`}
+                  className="p-3 rounded-2xl bg-[#f4f3ef] hover:bg-[#e8f5ee]/60 transition flex items-center justify-between text-xs"
+                >
                   <div>
-                    <div className="font-bold text-[#141a16]">{b.bill_number} ({b.bill_type.replace('_', ' ')})</div>
+                    <div className="font-bold text-[#141a16] hover:text-[#1a4d3e]">
+                      {b.bill_number} ({b.bill_type.replace('_', ' ')})
+                    </div>
                     <div className="text-[#71716d]">Generated {formatDate(b.generated_date)}</div>
                   </div>
                   <div className="text-right">
                     <div className="font-bold text-[#141a16]">{formatINR(b.amount)}</div>
                     <StatusBadge value={b.status} />
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>

@@ -391,7 +391,7 @@ export function AttendancePage() {
                 onChange={(e) => setSiteFilter(e.target.value)}
                 className="px-4 py-2.5 text-sm font-semibold rounded-full bg-[#f4f3ef] text-[#141a16] max-w-full sm:max-w-[320px]"
               >
-                <option value="">All Sites ({filteredEmployees.length})</option>
+                <option value="">All Sites</option>
                 {filteredProjects.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.work_order_number} · {p.site_location || ''} [{p.category || 'SITE'}] — {p.name}
@@ -471,7 +471,6 @@ export function AttendancePage() {
           <div className="w-full flex flex-wrap items-center gap-1.5 pt-2 border-t border-[#f0efe9]">
             <span className="text-xs font-semibold text-[#71716d] mr-1">Site Division:</span>
             {SITE_DIVISIONS.map((div) => {
-              const count = div.id ? projects.filter((p) => p.category === div.id).length : projects.length;
               const active = categoryFilter === div.id;
               return (
                 <button
@@ -489,7 +488,7 @@ export function AttendancePage() {
                       : 'bg-[#f4f3ef] text-[#52524e] hover:text-[#141a16]'
                   }`}
                 >
-                  {div.label} ({count})
+                  {div.label}
                 </button>
               );
             })}

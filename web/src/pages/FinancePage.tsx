@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
+  ArrowUpRight,
   Banknote,
   BarChart3,
   ChevronLeft,
@@ -95,9 +97,6 @@ export function FinancePage() {
   const [selectedDay, setSelectedDay] = useState<string>(() => new Date().toISOString().slice(0, 10));
 
   const [showBillModal, setShowBillModal] = useState(false);
-  const [paymentBill, setPaymentBill] = useState<Bill | null>(null);
-  const [paymentInput, setPaymentInput] = useState('');
-  const [paymentStatus, setPaymentStatus] = useState('PAID');
   const [billForm, setBillForm] = useState({
     projectId: '',
     billNumber: '',
@@ -128,25 +127,12 @@ export function FinancePage() {
   }, []);
 
   async function updateBillStatus(bill: Bill, status: string) {
-    const paidAmount = status === 'PAID' ? Number(bill.amount) : Number(bill.paid_amount);
+    const paidAmount =
+      status === 'PAID' ? Number(bill.amount) : status === 'UNPAID' ? 0 : Number(bill.paid_amount);
     await api(`/finance/bills/${bill.id}`, {
       method: 'PATCH',
       body: JSON.stringify({ status, paidAmount }),
     });
-    await load();
-  }
-
-  async function submitReceivedPayment(e: React.FormEvent) {
-    e.preventDefault();
-    if (!paymentBill) return;
-    await api(`/finance/bills/${paymentBill.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        paidAmount: Number(paymentInput || 0),
-        status: paymentStatus,
-      }),
-    });
-    setPaymentBill(null);
     await load();
   }
 
@@ -811,7 +797,9 @@ export function FinancePage() {
               <div key={b.id} className="scandi-card p-4 space-y-2.5 text-xs">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-bold text-[#141a16]">{b.bill_number}</div>
+                    <Link to={`/finance/bills/${b.id}`} className="font-bold text-[#141a16] hover:text-[#1a4d3e] hover:underline inline-flex items-center gap-1">
+                      {b.bill_number} <ArrowUpRight className="w-3.5 h-3.5" />
+                    </Link>
                     <div className="text-[11px] text-[#71716d]">
                       {b.bill_type.replace('_', ' ')} · {formatDate(b.generated_date)}
                     </div>
@@ -832,21 +820,14 @@ export function FinancePage() {
                     <div className="font-bold text-[#1a4d3e]">{formatINR(b.paid_amount)}</div>
                   </div>
                 </div>
-                {canUpdatePayments && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                    {b.status === 'PAID' && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPaymentBill(b);
-                          setPaymentInput(b.paid_amount === '0' ? b.amount : b.paid_amount);
-                          setPaymentStatus('PAID');
-                        }}
-                        className="flex-1 px-3 py-1.5 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition"
-                      >
-                        Receive Payment
-                      </button>
-                    )}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Link
+                    to={`/finance/bills/${b.id}`}
+                    className="px-3 py-1.5 rounded-full bg-[#f4f3ef] hover:bg-[#e7e6e1] text-[#141a16] text-[11px] font-bold transition inline-flex items-center gap-1"
+                  >
+                    View Bill <ArrowUpRight className="w-3 h-3" />
+                  </Link>
+                  {canUpdatePayments && (
                     <select
                       value={b.status}
                       onChange={(e) => updateBillStatus(b, e.target.value)}
@@ -856,9 +837,10 @@ export function FinancePage() {
                       <option value="SUBMITTED">SUBMITTED</option>
                       <option value="APPROVED">APPROVED</option>
                       <option value="PAID">PAID</option>
+                      <option value="UNPAID">UNPAID</option>
                     </select>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -873,14 +855,21 @@ export function FinancePage() {
                 <th className="px-4 py-3.5 font-semibold">Bill Amount</th>
                 <th className="px-4 py-3.5 font-semibold">Paid</th>
                 <th className="px-4 py-3.5 font-semibold">Status</th>
-                {canUpdatePayments && <th className="px-4 py-3.5 font-semibold">Update Payment</th>}
+                <th className="px-4 py-3.5 font-semibold">{canUpdatePayments ? 'Actions / Payment' : 'Bill'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#f4f3ef]">
               {bills.map((b) => (
                 <tr key={b.id} className="hover:bg-[#faf9f6]">
                   <td className="px-4 py-3 font-bold text-[#141a16]">
-                    {b.bill_number}
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/finance/bills/${b.id}`}
+                        className="text-[#141a16] hover:text-[#1a4d3e] hover:underline inline-flex items-center gap-1"
+                      >
+                        {b.bill_number} <ArrowUpRight className="w-3.5 h-3.5 text-[#1a4d3e]" />
+                      </Link>
+                    </div>
                     <div className="text-[11px] font-normal text-[#71716d]">{formatDate(b.generated_date)}</div>
                   </td>
                   <td className="px-4 py-3">
@@ -891,22 +880,15 @@ export function FinancePage() {
                   <td className="px-4 py-3 font-semibold">{formatINR(b.amount)}</td>
                   <td className="px-4 py-3 text-[#1a4d3e] font-semibold">{formatINR(b.paid_amount)}</td>
                   <td className="px-4 py-3"><StatusBadge value={b.status} /></td>
-                  {canUpdatePayments && (
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        {b.status === 'PAID' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPaymentBill(b);
-                              setPaymentInput(b.paid_amount === '0' ? b.amount : b.paid_amount);
-                              setPaymentStatus('PAID');
-                            }}
-                            className="px-2.5 py-1 rounded-full bg-[#e8f5ee] hover:bg-[#1a4d3e] text-[#1a4d3e] hover:text-white border border-[#bbf7d0] text-[11px] font-bold transition"
-                          >
-                            Receive Payment
-                          </button>
-                        )}
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Link
+                        to={`/finance/bills/${b.id}`}
+                        className="px-2.5 py-1 rounded-full bg-[#f4f3ef] hover:bg-[#141a16] text-[#141a16] hover:text-white text-[11px] font-bold transition inline-flex items-center gap-1 whitespace-nowrap"
+                      >
+                        View Bill <ArrowUpRight className="w-3 h-3" />
+                      </Link>
+                      {canUpdatePayments && (
                         <select
                           value={b.status}
                           onChange={(e) => updateBillStatus(b, e.target.value)}
@@ -916,10 +898,11 @@ export function FinancePage() {
                           <option value="SUBMITTED">SUBMITTED</option>
                           <option value="APPROVED">APPROVED</option>
                           <option value="PAID">PAID</option>
+                          <option value="UNPAID">UNPAID</option>
                         </select>
-                      </div>
-                    </td>
-                  )}
+                      )}
+                    </div>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -976,55 +959,6 @@ export function FinancePage() {
             </table>
           </div>
         </>
-      )}
-
-      {paymentBill && (
-        <Modal
-          title={`Update Received Payment · ${paymentBill.bill_number}`}
-          subtitle={`${paymentBill.work_order_number} · Bill Total ${formatINR(paymentBill.amount)}`}
-          onClose={() => setPaymentBill(null)}
-          maxWidthClass="max-w-md"
-        >
-          <form onSubmit={submitReceivedPayment} className="space-y-3.5">
-            <div>
-              <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Received Amount (INR)</label>
-              <input
-                type="number"
-                required
-                min={0}
-                value={paymentInput}
-                onChange={(e) => setPaymentInput(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[#71716d] mb-1.5">Bill Status</label>
-              <select
-                value={paymentStatus}
-                onChange={(e) => setPaymentStatus(e.target.value)}
-                className="w-full px-3.5 py-2.5 pr-8 text-xs font-semibold text-[#141a16] bg-[#f9f8f5] border border-[#e7e6e1] rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1a4d3e]/25 focus:border-[#1a4d3e] transition"
-              >
-                <option value="APPROVED">PARTIAL / APPROVED</option>
-                <option value="PAID">FULLY PAID</option>
-              </select>
-            </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-[#efeee9]">
-              <button
-                type="button"
-                onClick={() => setPaymentBill(null)}
-                className="px-4 py-2 text-xs font-bold text-[#71716d] hover:bg-[#f4f3ef] rounded-full transition"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-5 py-2 text-xs font-bold bg-[#1a4d3e] hover:bg-[#141a16] text-white rounded-full transition"
-              >
-                Save Received Payment
-              </button>
-            </div>
-          </form>
-        </Modal>
       )}
 
       {showBillModal && (
